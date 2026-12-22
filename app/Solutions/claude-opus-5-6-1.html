@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1a20">
+<title>Night Shift: choose your seats</title>
+<link rel="icon" href="data:,">
+<style>
+:root {
+  color-scheme: dark;
+  --house: #0b1a20;
+  --house-deep: #071216;
+  --panel: #11262d;
+  --line: #2b4a52;
+  --velvet: #2c7078;
+  --velvet-back: #1c4d55;
+  --text: #e6f0ef;
+  --muted: #9db9bb;
+  --bulb: #ffd77d;
+  --bulb-hot: #fff3cf;
+  --ink: #1d1705;
+  --glow: .5;
+  --condensed: "Avenir Next Condensed", "HelveticaNeue-CondensedBold", "Roboto Condensed", "Arial Narrow", "Liberation Sans Narrow", sans-serif;
+  --sans: "Avenir Next", Avenir, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { background: var(--house-deep); -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  font: 500 15px/1.35 var(--sans);
+  color: var(--text);
+  background: linear-gradient(var(--house), var(--house-deep));
+}
+button, select { font: inherit; color: inherit; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+button { cursor: pointer; }
+button:disabled { cursor: not-allowed; }
+:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+
+main {
+  width: 100%;
+  max-width: 480px;
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Stage: an empty theatre with only the ghost light on */
+.stage {
+  position: relative;
+  height: 188px;
+  flex: none;
+  overflow: hidden;
+  border-radius: 0 0 50% 50% / 0 0 26px 26px;
+  background:
+    radial-gradient(ellipse 62% 78% at 50% 46%, rgba(255, 215, 125, .30), transparent),
+    linear-gradient(#0d2a31 0 72%, #24393a 72%, #172a2d);
+}
+.stage::before, .stage::after {
+  content: "";
+  position: absolute;
+  top: 0; bottom: 17px;
+  width: 13%;
+  background: repeating-linear-gradient(90deg, #123e46 0 5px, #1d5c65 10px, #0e323a 17px);
+}
+.stage::before { left: 0; border-radius: 0 0 14px 0; }
+.stage::after { right: 0; border-radius: 0 0 0 14px; }
+.pool {
+  position: absolute;
+  left: 50%; bottom: 9px;
+  width: 62%; height: 38px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 225, 155, .65), transparent);
+  opacity: calc(.45 + var(--glow) * .5);
+  transition: opacity .5s;
+}
+.lamp {
+  position: absolute;
+  left: 50%; top: 40px;
+  width: 80px; height: 126px;
+  margin-left: -40px;
+  overflow: visible;
+}
+.lamp .halo { opacity: var(--glow); transition: opacity .5s; }
+h1 {
+  position: absolute;
+  inset: 48px 13% auto;
+  margin: 0;
+  display: grid;
+  grid-template-columns: 1fr 44px 1fr;
+  font: 700 clamp(33px, 11.2vw, 54px)/1 var(--condensed);
+  text-transform: uppercase;
+}
+h1 span:first-child { grid-column: 1; text-align: right; }
+h1 span:last-child { grid-column: 3; }
+
+/* House */
+.house {
+  position: relative;
+  flex: 1 0 auto;
+  padding: 16px 16px 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.house::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 62% 85% at 50% 0, rgba(255, 215, 125, .17), transparent);
+  opacity: calc(.4 + var(--glow) * .6);
+  transition: opacity .5s;
+  pointer-events: none;
+}
+#seats { position: relative; display: grid; gap: 7px; padding-bottom: 12px; }
+.row {
+  display: grid;
+  grid-template-columns: 34px repeat(6, minmax(0, 1fr));
+  gap: 6px;
+  align-items: center;
+}
+.row-label { line-height: 1.15; }
+.row-label b { display: block; font: 700 20px/1 var(--condensed); }
+.row-label span { font-size: 13px; color: var(--muted); }
+
+.seat {
+  position: relative;
+  width: 100%;
+  height: 50px;
+  padding: 0 0 7px;
+  border: 0;
+  background: none;
+  font-weight: 700;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+  border-radius: 14px;
+  transform: translateY(var(--dy)) rotate(var(--turn));
+}
+.seat i { position: relative; font-style: normal; z-index: 1; }
+/* wraparound back and arms, open towards the stage */
+.seat::before {
+  content: "";
+  position: absolute;
+  inset: 9px 0 0;
+  border-radius: 7px 7px 15px 15px;
+  background: var(--velvet-back);
+  transition: background-color .18s, box-shadow .18s;
+}
+/* cushion */
+.seat::after {
+  content: "";
+  position: absolute;
+  inset: 0 5px 8px;
+  border-radius: 9px 9px 11px 11px;
+  background: var(--velvet);
+  box-shadow: inset 0 2px 0 rgba(255, 233, 180, .28), 0 2px 3px rgba(0, 0, 0, .35);
+  transition: background-color .18s, transform .18s;
+}
+@media (hover: hover) {
+  .seat:enabled:hover::after { background: #37868f; }
+  .seat[aria-pressed="true"]:enabled:hover::after { background: var(--bulb-hot); }
+}
+.seat:enabled:active::after { transform: translateY(3px); }
+.seat[aria-pressed="true"] { color: var(--ink); }
+.seat[aria-pressed="true"]::before { background: #b98a2c; box-shadow: 0 0 22px rgba(255, 215, 125, .5); }
+.seat[aria-pressed="true"]::after { background: var(--bulb); }
+.seat:disabled { color: #7d999d; text-decoration: line-through; }
+.seat:disabled::before { background: none; border: 1.5px dashed #3a5960; }
+.seat:disabled::after { background: none; box-shadow: none; }
+.seat.nope { animation: nope .28s; }
+@keyframes nope { 25% { translate: -4px; } 75% { translate: 4px; } }
+
+.key {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  gap: 22px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  color: var(--muted);
+}
+.key li { display: flex; align-items: center; gap: 7px; }
+.key li::before { content: ""; width: 14px; height: 14px; border-radius: 4px 4px 6px 6px; background: var(--velvet); }
+.key .yours::before { background: var(--bulb); }
+.key .sold::before { background: none; border: 1.5px dashed #6b8b90; }
+
+/* Booking */
+.booking {
+  position: relative;
+  flex: none;
+  padding: 14px 16px calc(16px + env(safe-area-inset-bottom));
+  background: var(--panel);
+  border-radius: 20px 20px 0 0;
+}
+.finder { display: flex; align-items: center; gap: 10px; }
+.finder label { flex: 1; min-width: 0; }
+#size {
+  height: 44px;
+  padding: 0 10px;
+  font-size: 16px;
+  background: var(--house);
+  border: 1px solid #55777d;
+  border-radius: 10px;
+}
+.btn {
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1px solid #55777d;
+  border-radius: 12px;
+  background: transparent;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color .15s;
+}
+#best { min-height: 44px; border-radius: 10px; }
+@media (hover: hover) { .btn:enabled:hover { background: #1d3d46; } }
+.btn:enabled:active { background: #28505a; }
+.summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.summary > div { min-width: 0; }
+#picked { margin: 0; font: 700 21px/1.2 var(--condensed); }
+#status { margin: 2px 0 0; min-height: 1.35em; font-size: 14px; color: var(--muted); }
+#total { font: 700 42px/1 var(--condensed); color: var(--bulb); font-variant-numeric: tabular-nums; }
+.actions { display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 8px; margin-top: 12px; }
+#confirm { background: var(--bulb); border-color: var(--bulb); color: var(--ink); font-weight: 700; }
+#confirm:enabled:hover { background: var(--bulb-hot); }
+.btn:disabled, #confirm:disabled { background: #1a333b; border-color: transparent; color: #8aa5a9; }
+
+@media (max-width: 350px) {
+  .house, .booking { padding-left: 10px; padding-right: 10px; }
+  .row { grid-template-columns: 28px repeat(6, minmax(0, 1fr)); gap: 4px; }
+  .btn { padding: 0 10px; }
+}
+
+@media (min-width: 760px) {
+  main {
+    max-width: 1080px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 340px;
+    grid-template-rows: auto 1fr;
+    column-gap: 32px;
+    padding: 0 24px 24px;
+  }
+  .stage, .house { grid-column: 1; }
+  .house { justify-content: flex-start; padding-top: 24px; }
+  #seats { width: 100%; max-width: 560px; margin: 0 auto; gap: 12px; }
+  .seat { height: 60px; font-size: 18px; }
+  .row { gap: 10px; }
+  .booking { grid-column: 2; grid-row: 1 / 3; align-self: center; border-radius: 20px; padding: 22px; }
+  .finder { flex-wrap: wrap; }
+  .finder label { flex: 1 0 100%; }
+  #size { flex: 1; }
+  #best { flex: 2; }
+  .summary { margin-top: 22px; padding-top: 20px; }
+  .actions { grid-template-columns: 1fr 1fr; margin-top: 20px; }
+  #confirm { grid-column: 1 / 3; grid-row: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body>
+<main>
+  <header class="stage">
+    <div class="pool"></div>
+    <svg class="lamp" viewBox="0 0 80 126" aria-hidden="true">
+      <defs>
+        <radialGradient id="halo">
+          <stop offset="0" stop-color="#fff0c0" stop-opacity=".9"/>
+          <stop offset=".35" stop-color="#ffd77d" stop-opacity=".32"/>
+          <stop offset="1" stop-color="#ffd77d" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+      <circle class="halo" cx="40" cy="22" r="66" fill="url(#halo)"/>
+      <path d="M40 40V118M26 121L40 112L54 121" fill="none" stroke="#071216" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect x="35" y="32" width="10" height="11" rx="2" fill="#071216"/>
+      <path d="M36 33C36 28 30 26 30 19a10 10 0 0 1 20 0c0 7-6 9-6 14z" fill="#fff3cf"/>
+      <g fill="none" stroke="#071216" stroke-width="1.3">
+        <path d="M35 36C22 28 22 7 40 5C58 7 58 28 45 36"/>
+        <path d="M24 20H56"/>
+      </g>
+    </svg>
+    <h1><span>Night</span> <span>Shift</span></h1>
+  </header>
+
+  <section class="house" aria-label="Seating plan, stage at the front">
+    <div id="seats"></div>
+    <ul class="key">
+      <li>Free</li><li class="yours">Yours</li><li class="sold">Sold</li>
+    </ul>
+  </section>
+
+  <section class="booking" aria-label="Your booking">
+    <div class="finder">
+      <label for="size">Seats together</label>
+      <select id="size" autocomplete="off">
+        <option value="1">1</option>
+        <option value="2" selected>2</option>
+        <option value="3">3</option>
+      </select>
+      <button type="button" class="btn" id="best">Find best</button>
+    </div>
+    <div class="summary">
+      <div>
+        <p id="picked">No seats chosen</p>
+        <p id="status" role="status">Choose up to 3 seats</p>
+      </div>
+      <output id="total" aria-label="Total">£0</output>
+    </div>
+    <div class="actions">
+      <button type="button" class="btn" id="clear">Clear</button>
+      <button type="button" class="btn" id="undo" aria-label="Undo last booking">Undo</button>
+      <button type="button" class="btn" id="confirm" disabled>Book seats</button>
+    </div>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+  const KEY = 'night-shift.bookings.v1';
+  const PRICES = { A: 15, B: 12, C: 10, D: 8 };
+  const ROWS = Object.keys(PRICES);
+  const COLS = [1, 2, 3, 4, 5, 6];
+  const MAX = 3;
+  const INITIAL = new Set(['A3', 'B2', 'B5', 'D6']);
+  const ALL = ROWS.flatMap(r => COLS.map(c => r + c));
+  const $ = id => document.getElementById(id);
+
+  let bookings = load();      // one array of seat ids per confirmation, oldest first
+  let selected = new Set();
+  const buttons = new Map();
+
+  function load() {
+    try {
+      const data = JSON.parse(localStorage.getItem(KEY));
+      if (!Array.isArray(data)) return [];
+      const seen = new Set(INITIAL);
+      return data.filter(Array.isArray).map(group => group.filter(id => {
+        if (!ALL.includes(id) || seen.has(id)) return false;
+        seen.add(id);
+        return true;
+      })).filter(group => group.length);
+    } catch { return []; }
+  }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(bookings)); return true; }
+    catch { return false; }
+  }
+
+  const isSold = id => INITIAL.has(id) || bookings.some(b => b.includes(id));
+  const list = ids => [...ids].sort().join(', ');
+  const cost = ids => [...ids].reduce((sum, id) => sum + PRICES[id[0]], 0);
+  const say = text => { $('status').textContent = text; };
+  const remaining = () => {
+    const left = MAX - selected.size;
+    return left === MAX ? 'Choose up to 3 seats' : left ? `You can add ${left} more` : 'That’s the 3-seat limit';
+  };
+
+  function build() {
+    for (const row of ROWS) {
+      const el = document.createElement('div');
+      el.className = 'row';
+      el.setAttribute('role', 'group');
+      el.setAttribute('aria-label', `Row ${row}, £${PRICES[row]} each`);
+      el.innerHTML = `<div class="row-label" aria-hidden="true"><b>${row}</b><span>£${PRICES[row]}</span></div>`;
+      for (const col of COLS) {
+        const id = row + col;
+        const btn = document.createElement('button');
+        const off = col - 3.5;
+        btn.type = 'button';
+        btn.className = 'seat';
+        btn.dataset.seat = id;
+        btn.innerHTML = `<i>${col}</i>`;
+        btn.style.setProperty('--dy', `${(10 - off * off * 1.6).toFixed(1)}px`);
+        btn.style.setProperty('--turn', `${(-off * 1.8).toFixed(1)}deg`);
+        btn.addEventListener('click', () => toggle(id));
+        btn.addEventListener('animationend', () => btn.classList.remove('nope'));
+        buttons.set(id, btn);
+        el.append(btn);
+      }
+      $('seats').append(el);
+    }
+  }
+
+  function render() {
+    for (const [id, btn] of buttons) {
+      const sold = isSold(id);
+      btn.disabled = sold;
+      btn.setAttribute('aria-pressed', String(selected.has(id)));
+      btn.setAttribute('aria-label', `Seat ${id}, £${PRICES[id[0]]}${sold ? ', sold' : ''}`);
+    }
+    $('total').textContent = `£${cost(selected)}`;
+    $('picked').textContent = selected.size ? list(selected) : 'No seats chosen';
+    $('confirm').disabled = selected.size === 0;
+    $('undo').disabled = bookings.length === 0;
+    // the ghost light brightens as seats are chosen
+    document.documentElement.style.setProperty('--glow', String(0.5 + selected.size / 6));
+  }
+
+  function toggle(id) {
+    if (isSold(id)) return;
+    if (selected.has(id)) selected.delete(id);
+    else if (selected.size < MAX) selected.add(id);
+    else {
+      buttons.get(id).classList.add('nope');
+      say('3 seats at most. Remove one first');
+      return;
+    }
+    render();
+    say(remaining());
+  }
+
+  function findBest(size) {
+    let best = null;
+    // Rows front to back, then low numbers first: a strict "<" keeps the right tie-break.
+    for (const row of ROWS) {
+      for (let start = 1; start + size - 1 <= 6; start++) {
+        const ids = Array.from({ length: size }, (_, i) => row + (start + i));
+        if (ids.some(isSold)) continue;
+        const distance = Math.abs(start + (size - 1) / 2 - 3.5);
+        if (!best || distance < best.distance) best = { ids, distance };
+      }
+    }
+    return best && best.ids;
+  }
+
+  $('best').addEventListener('click', () => {
+    const size = Number($('size').value);
+    const ids = findBest(size);
+    if (!ids) {
+      say(size === 1 ? 'No seats left' : `No ${size} seats together left`);
+      return;
+    }
+    selected = new Set(ids);
+    render();
+    say(size === 1 ? 'Best seat available' : `Best ${size} together`);
+  });
+
+  $('clear').addEventListener('click', () => {
+    selected.clear();
+    render();
+    say(remaining());
+  });
+
+  $('confirm').addEventListener('click', () => {
+    if (!selected.size) return;
+    const ids = [...selected].sort();
+    const hadFocus = document.activeElement === $('confirm');
+    bookings.push(ids);
+    const saved = save();
+    selected.clear();
+    render();
+    say(`Booked ${list(ids)} for £${cost(ids)}${saved ? '' : ', but this browser can’t save it'}`);
+    if (hadFocus) $('undo').focus();
+  });
+
+  $('undo').addEventListener('click', () => {
+    if (!bookings.length) return;
+    const hadFocus = document.activeElement === $('undo');
+    const ids = bookings.pop();
+    save();
+    selected.clear();
+    render();
+    say(`Undone. ${list(ids)} free again`);
+    if (hadFocus && $('undo').disabled) $('best').focus();
+  });
+
+  // Keep other open tabs in step
+  addEventListener('storage', e => {
+    if (e.key !== KEY && e.key !== null) return;
+    bookings = load();
+    selected = new Set([...selected].filter(id => !isSold(id)));
+    render();
+  });
+
+  build();
+  render();
+})();
+</script>
+</body>
+</html>

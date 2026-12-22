@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Night Shift · Theatre seats</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--ink:#f8f6ff;--soft:#b7b5d0;--accent:#ffb68d;--lilac:#b7a5ff;--line:#33334c}
+body{margin:0;background:#0c0d19;color:var(--ink);font:15px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+main{max-width:480px;margin:auto;min-height:100svh;background:#121323;display:flex;flex-direction:column}
+header{position:relative;isolation:isolate;padding:27px 6% 0;height:154px;background:linear-gradient(165deg,#171733,#392e64 64%,#975775);overflow:hidden}
+#sky{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+.eyebrow,.stage,small{text-transform:uppercase;font-size:10px;font-weight:700;letter-spacing:2px}
+.eyebrow{display:flex;align-items:center;gap:8px;color:#d1c7ff}
+.icon{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+h1{margin:6px 0 3px;font-size:clamp(33px,10.4vw,46px);letter-spacing:-1.8px;line-height:1.13}
+p{margin:0;color:#d3cfe7;font-size:14px}
+section{padding:0 5.6%;flex:1;display:flex;flex-direction:column;justify-content:space-evenly}
+.stage{height:76px;position:relative;text-align:center;letter-spacing:4px;color:#d1c6fd;padding-top:31px}
+.stage svg{position:absolute;width:92%;left:4%;top:9px;height:60px}
+#map{display:grid;gap:13px}
+.row{display:grid;grid-template-columns:5% repeat(6,minmax(0,1fr)) 9%;align-items:center;gap:2.15%;color:var(--soft);font-weight:600;font-size:14px}
+.price{text-align:right;font-weight:500;font-size:13px}
+button,select{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
+button:disabled{cursor:default}
+:focus-visible{outline:3px solid white;outline-offset:3px}
+button{display:inline-flex;align-items:center;justify-content:center;gap:7px;font-weight:600}
+button:active:enabled{transform:translateY(1px)}
+.seat{width:100%;aspect-ratio:1/1.06;position:relative;font-size:14px;font-weight:700;color:#211b40;--top:#c3b4ff;--bottom:#a18ae7;--edge:#8069c8;--seam:#584990;--shine:#ddd4ff}
+.seat:before,.seat:after{content:"";position:absolute}
+.seat:before{inset:2% 7% 14%;background:linear-gradient(var(--top),var(--bottom));border-radius:28% 28% 13% 13%;box-shadow:inset 0 1.5px var(--shine)}
+.seat:after{inset:46% 0 1%;border:solid var(--bottom);border-width:0 4px 8px;border-radius:4px 4px 8px 8px;box-shadow:inset 0 -2px var(--seam),0 2px var(--edge)}
+.seat span{position:relative;bottom:8%}
+.seat[aria-pressed=true]{--top:#ffcca4;--bottom:#ffaf7e;--edge:#cf744f;--seam:#b86645;--shine:#ffe5c9;color:#422116}
+.seat:disabled{--top:#35364d;--bottom:#2c2d43;--edge:#242539;--seam:#1a1b2d;--shine:#414259;color:#85859f;font-size:18px;font-weight:400}
+.legend{height:61px;display:flex;justify-content:center;gap:7%;color:var(--soft);font-size:12px}
+.legend span{display:flex;align-items:center;gap:7px}
+.legend i{width:12px;height:12px;border-radius:4px;background:var(--lilac)}
+.legend span:nth-child(2) i{background:var(--accent)}
+.legend span:last-child i{background:#37384f}
+.tools{display:grid;grid-template-columns:2fr 3fr;gap:12px;padding-bottom:22px}
+.tools>*{height:46px;border:1px solid #44435f;border-radius:13px;font-size:14px}
+label{position:relative;display:flex;align-items:center;background:#1b1c30}
+select{width:100%;height:100%;appearance:none;padding-left:14%;border-radius:inherit;font-weight:600;background:#1b1c30}
+label svg{position:absolute;right:11%;pointer-events:none}
+#best{color:#cebeff;background:#272340;border-color:#564a80}
+footer{padding:14px 5.6% max(10px,env(safe-area-inset-bottom));background:#1b1c30;border-top:1px solid var(--line)}
+.summary,.checkout{display:flex;justify-content:space-between;align-items:center}
+.summary{font-size:14px;min-height:34px;margin-bottom:11px}
+#chosen{font-weight:600;letter-spacing:.3px}
+#chosen:empty:before{content:"No seats selected";color:var(--soft);font-weight:400;letter-spacing:0}
+#clear,#undo{font-size:13px;color:#cbc0fa;min-height:34px}
+#clear:disabled,#undo:disabled{color:#89899f}
+small{display:block;color:var(--soft);letter-spacing:1.4px}
+#total{font-size:28px;line-height:1.15;font-weight:700;letter-spacing:-.7px}
+#confirm{width:69%;height:52px;background:var(--accent);color:#321c1a;border-radius:14px;gap:10px;font-size:16px}
+#confirm:disabled{background:#47465e;color:#c6c5d6}
+#undo{margin:9px auto 0;display:flex;font-weight:500}
+#undo svg{width:16px}
+#status{color:var(--accent);text-align:center;font-size:13px}
+@media(max-width:350px){.row{gap:1.5%}.tools>*{font-size:13px}#confirm{font-size:14px}.seat{font-size:12px}}
+@media(min-width:520px){body{padding:24px 0}main{min-height:0;border-radius:24px;overflow:hidden;box-shadow:0 20px 60px #05050c}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<svg id="sky" viewBox="0 0 390 154" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+<defs>
+<radialGradient id="halo"><stop stop-color="#ffb68d" stop-opacity=".44"/><stop offset="1" stop-color="#ff9d80" stop-opacity="0"/></radialGradient>
+<linearGradient id="moon" x2="0" y2="1"><stop stop-color="#ffe9bb"/><stop offset="1" stop-color="#ffad85"/></linearGradient>
+<linearGradient id="fade"><stop stop-color="#191933"/><stop offset=".69" stop-color="#191933" stop-opacity="0"/></linearGradient>
+</defs>
+<circle cx="312" cy="64" r="93" fill="url(#halo)"/>
+<g id="stars"></g>
+<circle cx="312" cy="64" r="35" fill="url(#moon)"/>
+<path fill="#d193ad" opacity=".55" d="M220 73l28-2 9-3 19 1 7 2 28 2zm101-18 22-2 11-5 15 2 8 3 19 2z"/>
+<path fill="#90618c" d="M290 84l28-4 19 1 9-4 24 1 24 6z"/>
+<g id="city"></g>
+<path fill="url(#fade)" d="M0 0h390v154H0z"/>
+<path fill="#121323" d="M0 126h27v5h35v-8h10v7h38v7h45v-6h22v-8h20v12h36v-6h16V99h6v-6h12v6h7v29h12v-11h15v11h9v-17h3v-5h17v5h3v19h12V91h5V80h8v11h8v21h24v42H0z"/>
+<path stroke="#121323" stroke-width="2" d="M354 81V60m-93 35V80"/>
+<path stroke="#ffc497" stroke-width="3" stroke-dasharray="3 5" d="M255 106v17m7-9v12m55-8v9m41-27v15m-7-10v12m23 1v8"/>
+</svg>
+<div class="eyebrow"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(-20 12 12)"><path d="M2 5h20v5a2 2 0 0 0 0 4v5H2v-5a2 2 0 0 0 0-4zM15 6v2m0 3v2m0 3v2"/></g></svg>Theatre 01</div>
+<h1>Night Shift</h1>
+<p>Choose up to 3 seats</p>
+</header>
+<section aria-label="Choose seats">
+<div class="stage">
+<svg viewBox="0 0 320 60" preserveAspectRatio="none" aria-hidden="true">
+<defs><linearGradient id="light" x2="0" y2="1"><stop stop-color="#ac8aff" stop-opacity=".33"/><stop offset="1" stop-color="#9272f8" stop-opacity="0"/></linearGradient></defs>
+<path fill="url(#light)" d="M5 18Q160 -9 315 18L290 59H30Z"/>
+<path fill="none" stroke="#c1afff" stroke-width="3" stroke-linecap="round" d="M5 18Q160 -9 315 18"/>
+</svg>Stage</div>
+<div id="map"></div>
+<div class="legend"><span><i></i>Available</span><span><i></i>Selected</span><span><i></i>Sold</span></div>
+<div class="tools">
+<label><select id="size" aria-label="Group size"><option value="1">1 seat</option><option value="2" selected>2 seats</option><option value="3">3 seats</option></select><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></label>
+<button id="best"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4q1 8 8 9-7 1-8 9-1-8-8-9 7-1 8-9ZM19 2v6m-3-3h6"/></svg>Find best seats</button>
+</div>
+</section>
+<footer>
+<div class="summary"><span id="chosen"></span><button id="clear">Clear</button></div>
+<div class="checkout"><div><small>Total</small><div id="total" aria-live="polite">£0</div></div>
+<button id="confirm" disabled>Confirm booking<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></button></div>
+<button id="undo"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 10l6 6M3 10h11a6 6 0 0 1 0 12" transform="translate(0 -1)"/></svg>Undo last booking</button>
+<div id="status" role="status"></div>
+</footer>
+</main>
+<script>
+const byId = id => document.getElementById(id);
+let seed = 93;
+const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+function draw(layer, tag, attrs) {
+  const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const key in attrs) node.setAttribute(key, attrs[key]);
+  byId(layer).append(node);
+}
+for(let i=0;i<65;i++) draw('stars','circle',{cx:random()*390,cy:random()*116,r:random()*.9+.3,fill:'#fff1db',opacity:random()*.6+.35});
+for(const [layer,fill] of ['#584578','#322e57'].entries()){
+  for(let x=0;x<390;){
+    const w=10+Math.floor(random()*17), y=Math.floor(69+layer*13+random()*42);
+    draw('city','rect',{x,y,width:w,height:154-y,fill});
+    for(let a=x+3;a<x+w-2;a+=5) for(let b=y+5;b<140;b+=7)
+      if(random()<.38) draw('city','rect',{x:a,y:b,width:2,height:3,fill:random()<.6?'#ffa782':'#baa6f1',opacity:.75});
+    x+=w+1;
+  }
+}
+const prices = {A:15,B:12,C:10,D:8};
+const initial = ['A3','B2','B5','D6'];
+const key = 'night-shift.bookings.v1';
+const seats = new Map();
+let bookings = [], selected = new Set(), sold;
+for(const [row,price] of Object.entries(prices)){
+  const line = document.createElement('div');
+  line.className = 'row';
+  line.innerHTML = '<span>'+row+'</span>';
+  for(let n=1;n<=6;n++){
+    const id=row+n, button=document.createElement('button');
+    button.className='seat';
+    button.dataset.seat=id;
+    button.append(document.createElement('span'));
+    button.onclick=()=>{
+      if(selected.has(id)) selected.delete(id);
+      else if(selected.size<3) selected.add(id);
+      else return render('You can select up to 3 seats.');
+      render();
+    };
+    seats.set(id,button);
+    line.append(button);
+  }
+  line.insertAdjacentHTML('beforeend','<span class="price">£'+price+'</span>');
+  byId('map').append(line);
+}
+try {
+  const saved=JSON.parse(localStorage.getItem(key));
+  if(Array.isArray(saved) && saved.every(group=>Array.isArray(group) && group.every(id=>seats.has(id)))) bookings=saved;
+} catch {}
+function render(message=''){
+  sold=new Set([...initial,...bookings.flat()]);
+  for(const [id,button] of seats){
+    button.disabled=sold.has(id);
+    button.setAttribute('aria-pressed',String(selected.has(id)));
+    button.setAttribute('aria-label',id+', £'+prices[id[0]]+(button.disabled?', sold':''));
+    button.firstChild.textContent=button.disabled?'×':id[1];
+  }
+  byId('chosen').textContent=[...selected].sort().join(', ');
+  byId('total').textContent='£'+[...selected].reduce((sum,id)=>sum+prices[id[0]],0);
+  byId('confirm').disabled=byId('clear').disabled=!selected.size;
+  byId('undo').disabled=!bookings.length;
+  byId('status').textContent=message;
+}
+function save(){
+  selected.clear();
+  try {
+    localStorage.setItem(key,JSON.stringify(bookings));
+    render();
+  } catch { render('Changes could not be saved on this device.'); }
+}
+byId('confirm').onclick=()=>{
+  if(!selected.size) return;
+  bookings.push([...selected]);
+  save();
+};
+byId('undo').onclick=()=>{
+  if(!bookings.length) return;
+  bookings.pop();
+  save();
+};
+byId('clear').onclick=()=>{selected.clear();render()};
+byId('best').onclick=()=>{
+  const size=Number(byId('size').value);
+  let best, distance=Infinity;
+  // Row and start order break equal-distance ties.
+  for(const row of Object.keys(prices)){
+    for(let start=1;start<=7-size;start++){
+      const group=Array.from({length:size},(_,i)=>row+(start+i));
+      const d=Math.abs(start+(size-1)/2-3.5);
+      if(d<distance && group.every(id=>!sold.has(id))){
+        best=group;
+        distance=d;
+      }
+    }
+  }
+  if(!best) return render('No group of this size is available.');
+  selected=new Set(best);
+  render();
+};
+render();
+</script>
+</body>
+</html>

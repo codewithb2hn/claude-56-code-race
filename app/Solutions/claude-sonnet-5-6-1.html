@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d0b1a">
+<title>Night Shift · Seat selector</title>
+<style>
+:root{--ink:#f6f0e6;--muted:#aaa3c2;--bg:#0d0b1a;--panel:#19162c;--line:#332d52;--gold:#ffc96b}
+*{box-sizing:border-box;margin:0;padding:0}
+body{min-height:100vh;min-height:100dvh;background:radial-gradient(ellipse at 50% -5%,#3b2a63 0,transparent 55%),var(--bg);color:var(--ink);font:15px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-tap-highlight-color:transparent}
+main{width:100%;max-width:500px;margin:auto;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;justify-content:space-between;gap:14px;padding:20px 16px calc(16px + env(safe-area-inset-bottom))}
+header{text-align:center}
+h1{font:italic 400 40px/1.1 Georgia,"Times New Roman",serif;color:var(--gold);text-shadow:0 0 24px #ffc96b55}
+header p{color:var(--muted);font-size:11px;letter-spacing:.24em;text-transform:uppercase;margin-top:4px}
+.screen{height:40px;margin:0 8%;border-top:4px solid var(--ink);border-radius:50%/100% 100% 0 0;box-shadow:0 -8px 24px -6px #cbbdff88;text-align:center;padding-top:10px;color:var(--muted);font-size:10px;letter-spacing:.5em}
+.hall{display:flex;flex-direction:column;gap:10px}
+.row{display:grid;grid-template-columns:30px repeat(6,minmax(0,1fr));gap:6px;align-items:center}
+.label{font-weight:700;line-height:1.15}
+.label small{display:block;font-weight:400;font-size:11px;color:var(--muted)}
+button,select{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+button:focus-visible,select:focus-visible{outline:3px solid #7ee7ff;outline-offset:2px}
+.seat{height:50px;min-width:0;border:1px solid #6b5fa3;border-bottom-width:5px;border-radius:13px 13px 7px 7px;background:#282247;font-weight:600;transition:transform .12s,background .12s}
+.seat[aria-pressed="true"]{background:var(--gold);border-color:#c88a2c;color:#24170a;transform:translateY(-3px);box-shadow:0 5px 16px #ffc96b55}
+.seat:disabled{background:repeating-linear-gradient(135deg,#17142600 0 5px,#ffffff12 5px 7px);border-color:var(--line);color:#777092;cursor:not-allowed;text-decoration:line-through}
+.legend{display:flex;justify-content:center;gap:18px;color:var(--muted);font-size:12px}
+.legend span::before{content:"";display:inline-block;width:11px;height:11px;margin-right:6px;border-radius:3px;background:#282247;border:1px solid #6b5fa3;vertical-align:-1px}
+.legend .sel::before{background:var(--gold);border-color:var(--gold)}
+.legend .sold::before{background:repeating-linear-gradient(135deg,transparent 0 2px,#ffffff44 2px 4px);border-color:var(--line)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:14px;display:flex;flex-direction:column;gap:12px}
+.finder,.summary,.actions{display:flex;align-items:center;gap:8px}
+.finder label{color:var(--muted);margin-right:auto}
+select,.actions button,#best{min-height:44px;border-radius:12px;border:1px solid #514879;background:#242040;padding:0 14px}
+.summary{justify-content:space-between;border-block:1px dashed var(--line);padding:8px 0}
+#status{color:var(--muted);font-size:13px;min-width:0}
+#total{font:400 32px/1.1 Georgia,serif;color:var(--gold)}
+.actions button{padding:0 14px}
+.actions #confirm{flex:1;background:var(--gold);border-color:var(--gold);color:#24170a;font-weight:700}
+.actions button:disabled{opacity:.4;cursor:not-allowed}
+@media (max-width:340px){main{padding-inline:8px}.row{gap:4px;grid-template-columns:26px repeat(6,minmax(0,1fr))}.seat{font-size:13px}.actions{flex-wrap:wrap}.actions #confirm{flex-basis:100%;order:-1}.actions button{flex:1}}
+@media (prefers-reduced-motion:reduce){.seat{transition:none}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Night Shift</h1>
+    <p>The late show · Pick your seats</p>
+  </header>
+  <div class="screen" aria-hidden="true">STAGE</div>
+  <div class="hall" id="hall"></div>
+  <div class="legend" aria-hidden="true"><span>Free</span><span class="sel">Selected</span><span class="sold">Sold</span></div>
+  <section class="panel" aria-label="Your booking">
+    <div class="finder">
+      <label for="size">Seats together</label>
+      <select id="size">
+        <option value="1">1</option>
+        <option value="2" selected>2</option>
+        <option value="3">3</option>
+      </select>
+      <button type="button" id="best">Find best</button>
+    </div>
+    <div class="summary">
+      <p id="status" role="status"></p>
+      <output id="total">£0</output>
+    </div>
+    <div class="actions">
+      <button type="button" id="clear">Clear</button>
+      <button type="button" id="undo">Undo</button>
+      <button type="button" id="confirm" disabled>Confirm booking</button>
+    </div>
+  </section>
+</main>
+<script>
+(() => {
+  "use strict";
+  const KEY = "night-shift-bookings";
+  const PRICES = { A: 15, B: 12, C: 10, D: 8 };
+  const ROWS = Object.keys(PRICES);
+  const INITIAL = ["A3", "B2", "B5", "D6"];
+  const MAX = 3;
+  const $ = id => document.getElementById(id);
+  const seats = new Map();
+  const selected = new Set();
+  let history = load(); // one array of seat ids per confirmed booking
+
+  function load() {
+    try {
+      const data = JSON.parse(localStorage.getItem(KEY));
+      return Array.isArray(data) ? data.filter(Array.isArray) : [];
+    } catch { return []; }
+  }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(history)); return true; }
+    catch { return false; }
+  }
+  const soldSet = () => new Set([...INITIAL, ...history.flat()]);
+
+  function render(message) {
+    const sold = soldSet();
+    let total = 0;
+    for (const [id, button] of seats) {
+      const isSold = sold.has(id);
+      if (isSold) selected.delete(id);
+      const on = selected.has(id);
+      if (on) total += PRICES[id[0]];
+      button.disabled = isSold;
+      button.setAttribute("aria-pressed", String(on));
+      button.setAttribute("aria-label", `Seat ${id}, £${PRICES[id[0]]}${isSold ? ", sold" : ""}`);
+    }
+    $("total").textContent = `£${total}`;
+    $("confirm").disabled = !selected.size;
+    $("undo").disabled = !history.length;
+    $("status").textContent = message ||
+      (selected.size ? `Selected: ${[...selected].sort().join(", ")}` : `Choose up to ${MAX} seats`);
+  }
+
+  function toggle(id) {
+    if (selected.has(id)) selected.delete(id);
+    else if (selected.size < MAX) selected.add(id);
+    else return render(`${MAX} seats maximum. Deselect one first.`);
+    render();
+  }
+
+  for (const row of ROWS) {
+    const line = document.createElement("div");
+    line.className = "row";
+    line.setAttribute("role", "group");
+    line.setAttribute("aria-label", `Row ${row}, £${PRICES[row]}`);
+    line.innerHTML = `<div class="label" aria-hidden="true">${row}<small>£${PRICES[row]}</small></div>`;
+    for (let n = 1; n <= 6; n++) {
+      const id = row + n;
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "seat";
+      button.dataset.seat = id;
+      button.textContent = n;
+      button.addEventListener("click", () => toggle(id));
+      seats.set(id, button);
+      line.append(button);
+    }
+    $("hall").append(line);
+  }
+
+  $("best").addEventListener("click", () => {
+    const size = Number($("size").value);
+    const sold = soldSet();
+    const groups = [];
+    ROWS.forEach((row, rowIndex) => {
+      for (let start = 1; start + size - 1 <= 6; start++) {
+        const ids = Array.from({ length: size }, (_, i) => row + (start + i));
+        if (ids.every(id => !sold.has(id)))
+          groups.push({ ids, rowIndex, start, distance: Math.abs(start + (size - 1) / 2 - 3.5) });
+      }
+    });
+    groups.sort((a, b) => a.distance - b.distance || a.rowIndex - b.rowIndex || a.start - b.start);
+    if (!groups.length) return render(`No ${size} free seats together.`);
+    selected.clear();
+    groups[0].ids.forEach(id => selected.add(id));
+    render();
+  });
+
+  $("clear").addEventListener("click", () => {
+    selected.clear();
+    render();
+  });
+
+  $("confirm").addEventListener("click", () => {
+    if (!selected.size) return;
+    const booking = [...selected].sort();
+    history.push(booking);
+    selected.clear();
+    render(save() ? `Booked ${booking.join(", ")}. Enjoy the show!`
+                  : `Booked ${booking.join(", ")}, but it couldn't be saved.`);
+  });
+
+  $("undo").addEventListener("click", () => {
+    const booking = history.pop();
+    if (!booking) return;
+    selected.clear();
+    render(save() ? `Undone: ${booking.join(", ")} released.`
+                  : `Undone, but the change couldn't be saved.`);
+  });
+
+  // Stay in step with bookings made in another tab.
+  addEventListener("storage", event => {
+    if (event.key === KEY || event.key === null) { history = load(); render(); }
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

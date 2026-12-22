@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Night Shift – Seat Selector</title>
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{max-width:100%;overflow-x:hidden}
+body{min-height:100vh;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#e9e6f5;
+ background:radial-gradient(120% 60% at 50% 0,#2a1d4d 0,#120d24 55%,#07050f 100%) fixed;padding:20px 16px 28px}
+main{max-width:480px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+h1{font-size:1.6rem;letter-spacing:.14em;text-transform:uppercase;text-align:center;color:#ffd27a;text-shadow:0 0 18px rgba(255,190,80,.45)}
+.sub{text-align:center;font-size:.8rem;color:#9a93b8;margin-top:4px}
+.screen{height:44px;margin:4px 8% 0;border-radius:50% 50% 0 0/100% 100% 0 0;
+ background:linear-gradient(#ffd27a55,transparent);border-top:3px solid #ffd27a;box-shadow:0 -10px 30px #ffb34d44}
+.screen-l{text-align:center;font-size:.65rem;letter-spacing:.3em;color:#7d76a0;margin-top:-2px}
+.hall{display:flex;flex-direction:column;gap:10px}
+.row{display:grid;grid-template-columns:22px repeat(6,minmax(0,1fr)) 36px;gap:8px;align-items:center}
+.rl{font-weight:700;color:#8f88b3;text-align:center}
+.rp{font-size:.72rem;color:#8f88b3;text-align:right}
+.seat{aspect-ratio:1/1;min-height:44px;width:100%;border:0;border-radius:10px 10px 6px 6px;font:600 .95rem inherit;font-family:inherit;
+ color:#1a1230;background:linear-gradient(#8de3c3,#43b997);cursor:pointer;transition:transform .12s,box-shadow .12s;
+ box-shadow:inset 0 -4px 0 rgba(0,0,0,.18)}
+.seat:hover:not(:disabled){transform:translateY(-2px)}
+.seat:focus-visible,.btn:focus-visible,select:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.seat[aria-pressed="true"]{background:linear-gradient(#ffe29a,#ffb13d);box-shadow:0 0 16px #ffb13daa,inset 0 -4px 0 rgba(0,0,0,.18);transform:translateY(-2px)}
+.seat:disabled{background:#2c2646;color:#5f5880;cursor:not-allowed;box-shadow:none;text-decoration:line-through}
+.legend{display:flex;justify-content:center;gap:14px;font-size:.75rem;color:#a39cc4;flex-wrap:wrap}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:5px;vertical-align:-2px}
+.panel{background:#ffffff0d;border:1px solid #ffffff1a;border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:12px;backdrop-filter:blur(4px)}
+.best{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.best label{font-size:.85rem;color:#b8b2d4}
+select{background:#1d1635;color:#fff;border:1px solid #4a3f78;border-radius:10px;padding:10px 12px;font:inherit;min-height:44px}
+.btn{min-height:44px;padding:10px 16px;border-radius:12px;border:1px solid #4a3f78;background:#241b40;color:#fff;font:600 .95rem inherit;font-family:inherit;cursor:pointer}
+.btn:hover:not(:disabled){background:#33265c}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.primary{background:linear-gradient(#ffd27a,#f0a028);color:#241500;border-color:#ffd27a}
+.btn.primary:hover:not(:disabled){background:linear-gradient(#ffe29a,#ffb13d)}
+.sum{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.sel{font-size:.85rem;color:#b8b2d4;min-width:0;overflow-wrap:anywhere}
+.tot{font-size:1.8rem;font-weight:800;color:#ffd27a}
+.acts{display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:8px}
+.msg{min-height:1.2em;font-size:.8rem;color:#9ee6cc;text-align:center}
+</style>
+</head>
+<body>
+<main>
+ <header>
+  <h1>Night Shift</h1>
+  <p class="sub">Late show · pick up to 3 seats</p>
+ </header>
+ <section aria-label="Screen"><div class="screen"></div><p class="screen-l">SCREEN</p></section>
+ <section class="hall" id="hall" aria-label="Seats"></section>
+ <div class="legend">
+  <span><i style="background:#43b997"></i>Free</span>
+  <span><i style="background:#ffb13d"></i>Selected</span>
+  <span><i style="background:#2c2646"></i>Sold</span>
+ </div>
+ <section class="panel">
+  <div class="best">
+   <label for="size">Party size</label>
+   <select id="size">
+    <option value="1">1</option>
+    <option value="2" selected>2</option>
+    <option value="3">3</option>
+   </select>
+   <button type="button" class="btn" id="best">Best seats</button>
+  </div>
+  <div class="sum">
+   <span class="sel" id="sel">No seats selected</span>
+   <span class="tot" id="total">£0</span>
+  </div>
+  <div class="acts">
+   <button type="button" class="btn" id="clear">Clear</button>
+   <button type="button" class="btn" id="undo">Undo</button>
+   <button type="button" class="btn primary" id="confirm" disabled>Confirm</button>
+  </div>
+  <p class="msg" id="msg" role="status" aria-live="polite"></p>
+ </section>
+</main>
+<script>
+(function(){
+ var ROWS=['A','B','C','D'],COLS=6,MAX=3,KEY='nightshift.history.v1';
+ var PRICE={A:15,B:12,C:10,D:8};
+ var INITIAL=['A3','B2','B5','D6'];
+ var history=load();      // array of arrays of confirmed seat ids
+ var selected=[];
+ var hall=document.getElementById('hall');
+ var btns={};
+
+ function load(){
+  try{
+   var d=JSON.parse(localStorage.getItem(KEY)||'[]');
+   if(!Array.isArray(d))return[];
+   return d.filter(Array.isArray).map(function(g){return g.filter(valid)}).filter(function(g){return g.length});
+  }catch(e){return[]}
+ }
+ function valid(id){return typeof id==='string'&&/^[A-D][1-6]$/.test(id)}
+ function save(){try{localStorage.setItem(KEY,JSON.stringify(history))}catch(e){}}
+ function soldSet(){
+  var s={};INITIAL.forEach(function(i){s[i]=1});
+  history.forEach(function(g){g.forEach(function(i){s[i]=1})});
+  return s;
+ }
+ function say(t){document.getElementById('msg').textContent=t||''}
+
+ ROWS.forEach(function(r){
+  var row=document.createElement('div');row.className='row';
+  var l=document.createElement('span');l.className='rl';l.textContent=r;row.appendChild(l);
+  for(var c=1;c<=COLS;c++){
+   var b=document.createElement('button');
+   b.type='button';b.className='seat';b.textContent=c;
+   b.setAttribute('data-seat',r+c);b.setAttribute('aria-pressed','false');
+   b.addEventListener('click',onSeat);
+   btns[r+c]=b;row.appendChild(b);
+  }
+  var p=document.createElement('span');p.className='rp';p.textContent='£'+PRICE[r];row.appendChild(p);
+  hall.appendChild(row);
+ });
+
+ function onSeat(e){
+  var id=e.currentTarget.getAttribute('data-seat');
+  var i=selected.indexOf(id);
+  if(i>=0){selected.splice(i,1);say('')}
+  else if(selected.length>=MAX){say('Maximum '+MAX+' seats.');return}
+  else{selected.push(id);say('')}
+  render();
+ }
+
+ function render(){
+  var sold=soldSet(),total=0;
+  Object.keys(btns).forEach(function(id){
+   var b=btns[id],isSold=!!sold[id],isSel=!isSold&&selected.indexOf(id)>=0;
+   b.disabled=isSold;
+   b.setAttribute('aria-pressed',isSel?'true':'false');
+   b.setAttribute('aria-label','Seat '+id+', £'+PRICE[id[0]]+(isSold?', sold':isSel?', selected':', available'));
+  });
+  selected.forEach(function(id){total+=PRICE[id[0]]});
+  document.getElementById('total').textContent='£'+total;
+  document.getElementById('sel').textContent=selected.length?'Seats: '+selected.slice().sort().join(', '):'No seats selected';
+  document.getElementById('confirm').disabled=selected.length===0;
+  document.getElementById('undo').disabled=history.length===0;
+ }
+
+ document.getElementById('clear').addEventListener('click',function(){selected=[];say('');render()});
+ document.getElementById('confirm').addEventListener('click',function(){
+  if(!selected.length)return;
+  var sold=soldSet(),g=selected.filter(function(i){return !sold[i]});
+  if(!g.length){selected=[];render();return}
+  history.push(g);save();selected=[];
+  say('Booked '+g.join(', ')+'.');render();
+ });
+ document.getElementById('undo').addEventListener('click',function(){
+  if(!history.length)return;
+  var g=history.pop();save();selected=[];
+  say('Undid booking of '+g.join(', ')+'.');render();
+ });
+ document.getElementById('best').addEventListener('click',function(){
+  var n=parseInt(document.getElementById('size').value,10)||1;
+  var sold=soldSet(),best=null;
+  ROWS.forEach(function(r,ri){
+   for(var s=1;s+n-1<=COLS;s++){
+    var ok=true;
+    for(var k=0;k<n;k++){if(sold[r+(s+k)]){ok=false;break}}
+    if(!ok)continue;
+    var d=Math.abs((s+(s+n-1))/2-3.5);
+    if(!best||d<best.d-1e-9||(Math.abs(d-best.d)<1e-9&&(ri<best.ri||(ri===best.ri&&s<best.s))))
+     best={d:d,ri:ri,s:s,r:r};
+   }
+  });
+  if(!best){say('No group of '+n+' together available.');return}
+  selected=[];
+  for(var k=0;k<n;k++)selected.push(best.r+(best.s+k));
+  say('');render();
+ });
+
+ render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Night Shift — Seat Selector</title>
+<style>
+  :root {
+    --bg1: #0b0a1a; --bg2: #1b1238; --card: rgba(255,255,255,0.06);
+    --line: rgba(255,255,255,0.12); --text: #f3efff; --muted: #a59fc4;
+    --gold: #ffcf6b; --pink: #ff5c8a; --free: #2b2553; --sold: #191630;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; max-width: 100%; overflow-x: hidden; }
+  body {
+    min-height: 100vh; color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: radial-gradient(120% 60% at 50% -10%, #3a1f6e 0%, transparent 60%),
+                linear-gradient(180deg, var(--bg2), var(--bg1) 70%);
+    display: flex; justify-content: center;
+  }
+  main { width: 100%; max-width: 480px; padding: 20px 16px 28px; display: flex; flex-direction: column; gap: 16px; }
+  header { text-align: center; }
+  h1 { margin: 0; font-size: 28px; letter-spacing: 0.08em; text-transform: uppercase;
+       background: linear-gradient(90deg, var(--gold), var(--pink)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .sub { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+  .stage {
+    margin: 4px auto 0; width: 82%; height: 34px; border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+    background: linear-gradient(180deg, rgba(255,207,107,0.55), rgba(255,207,107,0.05));
+    box-shadow: 0 -6px 30px rgba(255,207,107,0.35);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; letter-spacing: 0.4em; color: #2a1a00; font-weight: 700;
+  }
+  .hall { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 16px 10px; }
+  .row { display: grid; grid-template-columns: 22px repeat(3, minmax(0,1fr)) 10px repeat(3, minmax(0,1fr)) 22px;
+         gap: 6px; align-items: center; margin-bottom: 10px; }
+  .row:last-child { margin-bottom: 0; }
+  .rl { font-size: 12px; color: var(--muted); text-align: center; font-weight: 600; }
+  .seat {
+    width: 100%; aspect-ratio: 1 / 1; max-height: 48px; min-width: 0;
+    border: 1px solid var(--line); border-radius: 10px 10px 6px 6px;
+    background: var(--free); color: var(--text); font: inherit; font-size: 13px; font-weight: 600;
+    cursor: pointer; transition: transform .12s, background .15s, box-shadow .15s;
+  }
+  .seat:hover:not(:disabled) { transform: translateY(-2px); border-color: rgba(255,255,255,0.3); }
+  .seat:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  .seat[aria-pressed="true"] {
+    background: linear-gradient(135deg, var(--gold), var(--pink)); color: #1a0d1f; border-color: transparent;
+    box-shadow: 0 4px 16px rgba(255,92,138,0.45);
+  }
+  .seat:disabled { background: var(--sold); color: #4d4770; cursor: not-allowed;
+    background-image: repeating-linear-gradient(45deg, transparent 0 5px, rgba(255,255,255,0.04) 5px 10px); }
+  .legend { display: flex; justify-content: center; gap: 16px; font-size: 12px; color: var(--muted); flex-wrap: wrap; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .dot { width: 14px; height: 14px; border-radius: 4px; border: 1px solid var(--line); }
+  .d-free { background: var(--free); } .d-sel { background: linear-gradient(135deg, var(--gold), var(--pink)); } .d-sold { background: var(--sold); }
+  .prices { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; font-size: 12px; text-align: center; color: var(--muted); }
+  .prices b { display: block; color: var(--text); font-size: 14px; }
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+  .best { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .best label { font-size: 13px; color: var(--muted); }
+  select, .btn {
+    font: inherit; font-size: 14px; color: var(--text); background: #261f4a; border: 1px solid var(--line);
+    border-radius: 12px; padding: 10px 12px; min-height: 42px;
+  }
+  .btn { cursor: pointer; font-weight: 600; transition: filter .15s, opacity .15s; }
+  .btn:hover:not(:disabled) { filter: brightness(1.2); }
+  .btn:focus-visible, select:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn.dim { opacity: 0.55; }
+  #best { flex: 1; }
+  .summary { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .chosen { font-size: 13px; color: var(--muted); min-width: 0; overflow-wrap: anywhere; }
+  #total { font-size: 30px; font-weight: 800; color: var(--gold); }
+  .actions { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 8px; }
+  #confirm { background: linear-gradient(135deg, var(--gold), var(--pink)); color: #1a0d1f; border-color: transparent; }
+  .status { min-height: 18px; font-size: 12px; color: var(--muted); text-align: center; margin: 0; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Night Shift</h1>
+    <p class="sub">Late show · Pick up to 3 seats</p>
+  </header>
+  <div class="stage" aria-hidden="true">STAGE</div>
+  <section class="hall" id="hall" aria-label="Seating plan"></section>
+  <div class="legend" aria-hidden="true">
+    <span><i class="dot d-free"></i>Free</span>
+    <span><i class="dot d-sel"></i>Selected</span>
+    <span><i class="dot d-sold"></i>Sold</span>
+  </div>
+  <div class="prices" aria-label="Prices">
+    <div>Row A<b>£15</b></div><div>Row B<b>£12</b></div><div>Row C<b>£10</b></div><div>Row D<b>£8</b></div>
+  </div>
+  <section class="panel">
+    <div class="best">
+      <label for="size">Group</label>
+      <select id="size" aria-label="Group size">
+        <option value="1">1</option>
+        <option value="2" selected>2</option>
+        <option value="3">3</option>
+      </select>
+      <button type="button" class="btn" id="best">Best seats</button>
+    </div>
+    <div class="summary">
+      <span class="chosen" id="chosen">No seats selected</span>
+      <span id="total" aria-live="polite">£0</span>
+    </div>
+    <div class="actions">
+      <button type="button" class="btn" id="clear">Clear</button>
+      <button type="button" class="btn" id="undo">Undo</button>
+      <button type="button" class="btn" id="confirm" disabled>Confirm</button>
+    </div>
+    <p class="status" id="status" aria-live="polite"></p>
+  </section>
+</main>
+<script>
+(function () {
+  var ROWS = ["A", "B", "C", "D"];
+  var COLS = 6, MAX = 3;
+  var PRICE = { A: 15, B: 12, C: 10, D: 8 };
+  var INITIAL = ["A3", "B2", "B5", "D6"];
+  var KEY = "nightshift.bookings.v1";
+  var VALID = {};
+  ROWS.forEach(function (r) { for (var c = 1; c <= COLS; c++) VALID[r + c] = true; });
+
+  var history = loadHistory(); // array of arrays of confirmed seat ids
+  var selected = [];
+  var buttons = {};
+
+  function loadHistory() {
+    var out = [];
+    try {
+      var raw = JSON.parse(localStorage.getItem(KEY) || "[]");
+      if (!Array.isArray(raw)) return out;
+      var seen = {};
+      INITIAL.forEach(function (s) { seen[s] = true; });
+      raw.forEach(function (group) {
+        if (!Array.isArray(group)) return;
+        var g = group.filter(function (s) {
+          if (typeof s !== "string" || !VALID[s] || seen[s]) return false;
+          seen[s] = true; return true;
+        });
+        if (g.length) out.push(g);
+      });
+    } catch (e) {}
+    return out;
+  }
+  function saveHistory() {
+    try { localStorage.setItem(KEY, JSON.stringify(history)); } catch (e) {}
+  }
+  function soldSet() {
+    var s = {};
+    INITIAL.forEach(function (id) { s[id] = true; });
+    history.forEach(function (g) { g.forEach(function (id) { s[id] = true; }); });
+    return s;
+  }
+
+  // Build seat map
+  var hall = document.getElementById("hall");
+  ROWS.forEach(function (r) {
+    var row = document.createElement("div");
+    row.className = "row";
+    row.setAttribute("role", "group");
+    row.setAttribute("aria-label", "Row " + r);
+    var l = document.createElement("span"); l.className = "rl"; l.textContent = r; l.setAttribute("aria-hidden", "true");
+    row.appendChild(l);
+    for (var c = 1; c <= COLS; c++) {
+      if (c === 4) { var gap = document.createElement("span"); gap.setAttribute("aria-hidden", "true"); row.appendChild(gap); }
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "seat";
+      b.dataset.seat = r + c; b.textContent = c;
+      b.setAttribute("aria-pressed", "false");
+      b.addEventListener("click", onSeat);
+      buttons[r + c] = b;
+      row.appendChild(b);
+    }
+    var l2 = l.cloneNode(true); row.appendChild(l2);
+    hall.appendChild(row);
+  });
+
+  var $total = document.getElementById("total");
+  var $chosen = document.getElementById("chosen");
+  var $confirm = document.getElementById("confirm");
+  var $undo = document.getElementById("undo");
+  var $status = document.getElementById("status");
+  var $size = document.getElementById("size");
+
+  function status(msg) { $status.textContent = msg || ""; }
+
+  function render() {
+    var sold = soldSet();
+    selected = selected.filter(function (id) { return !sold[id]; });
+    Object.keys(buttons).forEach(function (id) {
+      var b = buttons[id];
+      var isSold = !!sold[id];
+      var isSel = selected.indexOf(id) !== -1;
+      b.disabled = isSold;
+      b.setAttribute("aria-pressed", isSel ? "true" : "false");
+      b.setAttribute("aria-label", "Seat " + id + ", £" + PRICE[id[0]] + (isSold ? ", sold" : isSel ? ", selected" : ""));
+    });
+    var total = selected.reduce(function (t, id) { return t + PRICE[id[0]]; }, 0);
+    $total.textContent = "£" + total;
+    var sorted = selected.slice().sort(cmpSeat);
+    $chosen.textContent = sorted.length ? sorted.join(", ") + " (" + sorted.length + "/" + MAX + ")" : "No seats selected";
+    $confirm.disabled = selected.length === 0;
+    $undo.classList.toggle("dim", history.length === 0);
+  }
+  function cmpSeat(a, b) {
+    return a[0] === b[0] ? (+a.slice(1)) - (+b.slice(1)) : (a < b ? -1 : 1);
+  }
+
+  function onSeat(e) {
+    var id = e.currentTarget.dataset.seat;
+    if (soldSet()[id]) return;
+    var i = selected.indexOf(id);
+    if (i !== -1) { selected.splice(i, 1); status(""); }
+    else if (selected.length < MAX) { selected.push(id); status(""); }
+    else { status("You can select up to " + MAX + " seats."); }
+    render();
+  }
+
+  document.getElementById("clear").addEventListener("click", function () {
+    selected = []; status(""); render();
+  });
+
+  $confirm.addEventListener("click", function () {
+    if (!selected.length) return;
+    var sold = soldSet();
+    var group = selected.filter(function (id) { return !sold[id]; }).sort(cmpSeat);
+    selected = [];
+    if (group.length) {
+      history.push(group);
+      saveHistory();
+      status("Booked " + group.join(", ") + ". Enjoy the show!");
+    }
+    render();
+  });
+
+  $undo.addEventListener("click", function () {
+    selected = [];
+    if (history.length) {
+      var g = history.pop();
+      saveHistory();
+      status("Released " + g.join(", ") + ".");
+    } else {
+      status("Nothing to undo.");
+    }
+    render();
+  });
+
+  document.getElementById("best").addEventListener("click", function () {
+    var n = parseInt($size.value, 10);
+    if (!(n >= 1 && n <= 3)) return;
+    var sold = soldSet(); // current selection treated as free (never in sold)
+    var best = null;
+    for (var ri = 0; ri < ROWS.length; ri++) {
+      for (var s = 1; s + n - 1 <= COLS; s++) {
+        var ok = true;
+        for (var k = 0; k < n; k++) if (sold[ROWS[ri] + (s + k)]) { ok = false; break; }
+        if (!ok) continue;
+        var d = Math.abs(s + (n - 1) / 2 - 3.5);
+        if (!best || d < best.d - 1e-9 ||
+            (Math.abs(d - best.d) < 1e-9 && (ri < best.ri || (ri === best.ri && s < best.s)))) {
+          best = { d: d, ri: ri, s: s };
+        }
+      }
+    }
+    if (!best) { status("No group of " + n + " together is available."); return; }
+    selected = [];
+    for (var j = 0; j < n; j++) selected.push(ROWS[best.ri] + (best.s + j));
+    status("Best " + n + ": " + selected.join(", "));
+    render();
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

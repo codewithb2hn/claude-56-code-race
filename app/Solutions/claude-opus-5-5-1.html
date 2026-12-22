@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Night Shift — Seat Selector</title>
+<style>
+  :root {
+    --bg: #0b0a14;
+    --bg2: #15122a;
+    --card: rgba(255,255,255,0.045);
+    --line: rgba(255,255,255,0.09);
+    --text: #f2eefc;
+    --muted: #a39cc0;
+    --accent: #ffb547;
+    --accent2: #ff6b8b;
+    --free: #2a2546;
+    --free-h: #3a3363;
+    --sold: #1a1726;
+    --focus: #8fd3ff;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; overflow-x: hidden; }
+  body {
+    min-height: 100vh;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: var(--text);
+    background:
+      radial-gradient(120% 60% at 50% -10%, rgba(255,181,71,0.18), transparent 60%),
+      radial-gradient(80% 50% at 100% 100%, rgba(255,107,139,0.12), transparent 60%),
+      linear-gradient(180deg, var(--bg2), var(--bg));
+    -webkit-font-smoothing: antialiased;
+  }
+  .app {
+    width: 100%;
+    max-width: 480px;
+    margin: 0 auto;
+    padding: 20px 16px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+  }
+  header { text-align: center; }
+  .eyebrow {
+    font-size: 11px; letter-spacing: .28em; text-transform: uppercase;
+    color: var(--accent); margin: 0 0 4px;
+  }
+  h1 {
+    margin: 0; font-size: 30px; font-weight: 800; letter-spacing: -.02em;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .sub { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+
+  .stage-wrap { perspective: 400px; padding: 4px 8px 0; }
+  .stage {
+    height: 26px; border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+    background: linear-gradient(180deg, rgba(255,181,71,.85), rgba(255,181,71,.05));
+    box-shadow: 0 10px 40px rgba(255,181,71,.35);
+    transform: rotateX(-25deg);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px; letter-spacing: .4em; color: #2a1a00; font-weight: 700;
+  }
+
+  .hall {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    padding: 16px 10px;
+    display: flex; flex-direction: column; gap: 10px;
+    min-width: 0;
+  }
+  .row {
+    display: grid;
+    grid-template-columns: 22px repeat(3, minmax(0,1fr)) 10px repeat(3, minmax(0,1fr)) 34px;
+    gap: 6px;
+    align-items: center;
+    min-width: 0;
+  }
+  .row-label { font-weight: 700; color: var(--muted); font-size: 13px; text-align: center; }
+  .row-price { font-size: 11px; color: var(--accent); text-align: right; font-variant-numeric: tabular-nums; }
+  .aisle { width: 100%; }
+
+  .seat {
+    -webkit-appearance: none; appearance: none;
+    width: 100%; min-width: 0; aspect-ratio: 1 / 1; max-height: 52px;
+    border: 1px solid rgba(255,255,255,.08);
+    border-radius: 10px 10px 6px 6px;
+    background: var(--free);
+    color: var(--text);
+    font: inherit; font-size: 13px; font-weight: 600;
+    cursor: pointer;
+    position: relative;
+    transition: transform .15s ease, background .15s ease, box-shadow .15s ease;
+    touch-action: manipulation;
+  }
+  .seat::after {
+    content: ""; position: absolute; left: 14%; right: 14%; bottom: 3px; height: 3px;
+    border-radius: 2px; background: rgba(255,255,255,.12);
+  }
+  .seat:hover:not(:disabled) { background: var(--free-h); transform: translateY(-1px); }
+  .seat:active:not(:disabled) { transform: scale(.94); }
+  .seat:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .seat[aria-pressed="true"] {
+    background: linear-gradient(160deg, var(--accent), var(--accent2));
+    color: #1d0f12; border-color: transparent;
+    box-shadow: 0 6px 18px rgba(255,107,139,.4);
+  }
+  .seat[aria-pressed="true"]::after { background: rgba(0,0,0,.2); }
+  .seat:disabled {
+    background: var(--sold); color: rgba(255,255,255,.22); cursor: not-allowed;
+    background-image: repeating-linear-gradient(45deg, transparent 0 5px, rgba(255,255,255,.04) 5px 10px);
+  }
+  .seat.flash { animation: pop .35s ease; }
+  @keyframes pop { 0%{transform:scale(1)} 40%{transform:scale(1.12)} 100%{transform:scale(1)} }
+
+  .legend {
+    display: flex; justify-content: center; gap: 16px; flex-wrap: wrap;
+    font-size: 12px; color: var(--muted);
+  }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .sw { width: 14px; height: 14px; border-radius: 4px; display: inline-block; border: 1px solid rgba(255,255,255,.1); }
+  .sw.free { background: var(--free); }
+  .sw.sel { background: linear-gradient(160deg, var(--accent), var(--accent2)); }
+  .sw.sold { background: var(--sold); }
+
+  .panel {
+    background: var(--card); border: 1px solid var(--line); border-radius: 20px;
+    padding: 14px; display: flex; flex-direction: column; gap: 12px; min-width: 0;
+  }
+  .best { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .best label { font-size: 13px; color: var(--muted); }
+  select {
+    font: inherit; font-size: 14px; color: var(--text);
+    background: var(--free); border: 1px solid var(--line); border-radius: 10px;
+    padding: 8px 10px; min-height: 40px;
+  }
+  select:focus-visible, .btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+  .summary { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; min-width: 0; }
+  .picked { font-size: 13px; color: var(--muted); min-width: 0; overflow-wrap: anywhere; }
+  .picked strong { color: var(--text); font-weight: 600; }
+  .total-box { text-align: right; flex-shrink: 0; }
+  .total-box small { display: block; font-size: 11px; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); }
+  #total { font-size: 30px; font-weight: 800; font-variant-numeric: tabular-nums; }
+
+  .actions { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 8px; }
+  .btn {
+    font: inherit; font-size: 14px; font-weight: 600;
+    min-height: 44px; padding: 10px 12px; border-radius: 12px;
+    border: 1px solid var(--line); background: rgba(255,255,255,.06); color: var(--text);
+    cursor: pointer; transition: background .15s, transform .1s, opacity .15s;
+    touch-action: manipulation;
+  }
+  .btn:hover:not(:disabled) { background: rgba(255,255,255,.11); }
+  .btn:active:not(:disabled) { transform: scale(.97); }
+  .btn:disabled { opacity: .4; cursor: not-allowed; }
+  .btn.primary {
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    color: #1d0f12; border-color: transparent;
+  }
+  .btn.primary:hover:not(:disabled) { filter: brightness(1.07); background: linear-gradient(90deg, var(--accent), var(--accent2)); }
+  #best { flex: 1; min-width: 120px; }
+
+  .status { min-height: 18px; font-size: 12px; color: var(--muted); text-align: center; margin: 0; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  @media (min-width: 600px) {
+    .app { padding-top: 40px; }
+    h1 { font-size: 36px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; animation: none !important; }
+  }
+</style>
+</head>
+<body>
+<main class="app">
+  <header>
+    <p class="eyebrow">Tonight · 23:30</p>
+    <h1>Night Shift</h1>
+    <p class="sub">Choose up to 3 seats</p>
+  </header>
+
+  <div class="stage-wrap" aria-hidden="true"><div class="stage">STAGE</div></div>
+
+  <section class="hall" id="hall" aria-label="Seating plan"></section>
+
+  <div class="legend" aria-hidden="true">
+    <span><i class="sw free"></i>Available</span>
+    <span><i class="sw sel"></i>Selected</span>
+    <span><i class="sw sold"></i>Sold</span>
+  </div>
+
+  <section class="panel">
+    <div class="best">
+      <label for="size">Party</label>
+      <select id="size">
+        <option value="1">1</option>
+        <option value="2" selected>2</option>
+        <option value="3">3</option>
+      </select>
+      <button type="button" class="btn" id="best">Best seats</button>
+    </div>
+
+    <div class="summary">
+      <div class="picked" id="picked">No seats selected</div>
+      <div class="total-box"><small>Total</small><span id="total" aria-live="polite">£0</span></div>
+    </div>
+
+    <div class="actions">
+      <button type="button" class="btn" id="clear">Clear</button>
+      <button type="button" class="btn" id="undo">Undo</button>
+      <button type="button" class="btn primary" id="confirm" disabled>Confirm</button>
+    </div>
+    <p class="status" id="status" aria-live="polite"></p>
+  </section>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  var ROWS = ["A", "B", "C", "D"];
+  var COLS = 6;
+  var PRICES = { A: 15, B: 12, C: 10, D: 8 };
+  var MAX = 3;
+  var INITIAL_SOLD = ["A3", "B2", "B5", "D6"];
+  var KEY = "nightshift-bookings-v1";
+
+  var hall = document.getElementById("hall");
+  var totalEl = document.getElementById("total");
+  var pickedEl = document.getElementById("picked");
+  var statusEl = document.getElementById("status");
+  var clearBtn = document.getElementById("clear");
+  var confirmBtn = document.getElementById("confirm");
+  var undoBtn = document.getElementById("undo");
+  var sizeSel = document.getElementById("size");
+  var bestBtn = document.getElementById("best");
+
+  var ALL = [];
+  ROWS.forEach(function (r) { for (var c = 1; c <= COLS; c++) ALL.push(r + c); });
+
+  var history = loadHistory(); // array of arrays of seat ids (confirmed bookings)
+  var selected = [];           // in-memory only
+  var buttons = {};
+
+  function loadHistory() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (!raw) return [];
+      var data = JSON.parse(raw);
+      if (!Array.isArray(data)) return [];
+      var seen = {};
+      INITIAL_SOLD.forEach(function (s) { seen[s] = true; });
+      var out = [];
+      data.forEach(function (group) {
+        if (!Array.isArray(group)) return;
+        var g = group.filter(function (s) {
+          if (typeof s !== "string" || ALL.indexOf(s) === -1 || seen[s]) return false;
+          seen[s] = true; return true;
+        });
+        if (g.length) out.push(g);
+      });
+      return out;
+    } catch (e) { return []; }
+  }
+  function saveHistory() {
+    try { localStorage.setItem(KEY, JSON.stringify(history)); } catch (e) {}
+  }
+  function isSold(id) {
+    if (INITIAL_SOLD.indexOf(id) !== -1) return true;
+    for (var i = 0; i < history.length; i++) if (history[i].indexOf(id) !== -1) return true;
+    return false;
+  }
+  function isSelected(id) { return selected.indexOf(id) !== -1; }
+
+  function build() {
+    ROWS.forEach(function (r) {
+      var row = document.createElement("div");
+      row.className = "row";
+      row.setAttribute("role", "group");
+      row.setAttribute("aria-label", "Row " + r + ", £" + PRICES[r] + " per seat");
+      var lab = document.createElement("span");
+      lab.className = "row-label"; lab.textContent = r; lab.setAttribute("aria-hidden", "true");
+      row.appendChild(lab);
+      for (var c = 1; c <= COLS; c++) {
+        if (c === 4) {
+          var a = document.createElement("span"); a.className = "aisle"; a.setAttribute("aria-hidden", "true");
+          row.appendChild(a);
+        }
+        var id = r + c;
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "seat";
+        b.textContent = String(c);
+        b.setAttribute("data-seat", id);
+        b.setAttribute("aria-pressed", "false");
+        b.addEventListener("click", onSeat);
+        buttons[id] = b;
+        row.appendChild(b);
+      }
+      var p = document.createElement("span");
+      p.className = "row-price"; p.textContent = "£" + PRICES[r]; p.setAttribute("aria-hidden", "true");
+      row.appendChild(p);
+      hall.appendChild(row);
+    });
+  }
+
+  function onSeat(e) {
+    var id = e.currentTarget.getAttribute("data-seat");
+    if (isSold(id)) return;
+    var i = selected.indexOf(id);
+    if (i !== -1) {
+      selected.splice(i, 1);
+      say("");
+    } else if (selected.length < MAX) {
+      selected.push(id);
+      say("");
+    } else {
+      say("You can select up to " + MAX + " seats.");
+    }
+    render();
+  }
+
+  function sortSeats(list) {
+    return list.slice().sort(function (a, b) {
+      return ROWS.indexOf(a[0]) - ROWS.indexOf(b[0]) || (+a.slice(1)) - (+b.slice(1));
+    });
+  }
+  function total() {
+    return selected.reduce(function (s, id) { return s + PRICES[id[0]]; }, 0);
+  }
+  function say(msg) { statusEl.textContent = msg; }
+
+  function render() {
+    ALL.forEach(function (id) {
+      var b = buttons[id];
+      var sold = isSold(id);
+      var sel = !sold && isSelected(id);
+      b.disabled = sold;
+      b.setAttribute("aria-pressed", sel ? "true" : "false");
+      b.setAttribute("aria-label", "Row " + id[0] + " seat " + id.slice(1) + ", £" + PRICES[id[0]] +
+        (sold ? ", sold" : sel ? ", selected" : ", available"));
+    });
+    totalEl.textContent = "£" + total();
+    var list = sortSeats(selected);
+    pickedEl.innerHTML = "";
+    if (list.length) {
+      pickedEl.appendChild(document.createTextNode("Seats: "));
+      var s = document.createElement("strong"); s.textContent = list.join(", ");
+      pickedEl.appendChild(s);
+    } else {
+      pickedEl.textContent = "No seats selected";
+    }
+    confirmBtn.disabled = selected.length === 0;
+    undoBtn.disabled = history.length === 0;
+  }
+
+  clearBtn.addEventListener("click", function () {
+    selected = []; say(""); render();
+  });
+
+  confirmBtn.addEventListener("click", function () {
+    var booking = selected.filter(function (id) { return !isSold(id); });
+    if (!booking.length) return;
+    history.push(sortSeats(booking));
+    saveHistory();
+    selected = [];
+    say("Booked " + sortSeats(booking).join(", ") + ".");
+    render();
+    booking.forEach(function (id) {
+      var b = buttons[id]; b.classList.remove("flash"); void b.offsetWidth; b.classList.add("flash");
+    });
+  });
+
+  undoBtn.addEventListener("click", function () {
+    if (!history.length) return;
+    var last = history.pop();
+    saveHistory();
+    selected = [];
+    say("Released " + last.join(", ") + ".");
+    render();
+  });
+
+  bestBtn.addEventListener("click", function () {
+    var n = parseInt(sizeSel.value, 10);
+    if (!(n >= 1 && n <= MAX)) return;
+    var best = null;
+    for (var ri = 0; ri < ROWS.length; ri++) {
+      for (var start = 1; start + n - 1 <= COLS; start++) {
+        var ok = true, group = [];
+        for (var k = 0; k < n; k++) {
+          var id = ROWS[ri] + (start + k);
+          if (isSold(id)) { ok = false; break; }
+          group.push(id);
+        }
+        if (!ok) continue;
+        var dist = Math.abs(start + (n - 1) / 2 - 3.5);
+        var cand = { d: dist, r: ri, s: start, g: group };
+        if (!best || cand.d < best.d - 1e-9 ||
+            (Math.abs(cand.d - best.d) < 1e-9 && (cand.r < best.r || (cand.r === best.r && cand.s < best.s)))) {
+          best = cand;
+        }
+      }
+    }
+    if (!best) { say("No " + n + " adjacent seats available."); return; }
+    selected = best.g.slice();
+    say("Best " + n + ": " + best.g.join(", ") + ".");
+    render();
+  });
+
+  build();
+  render();
+})();
+</script>
+</body>
+</html>

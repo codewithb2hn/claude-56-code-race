@@ -1,0 +1,287 @@
+{
+ "effort": "medium",
+ "runs_per_model": 3,
+ "concurrency": 3,
+ "summary": {
+  "claude-opus-5-6": {
+   "passed": [
+    35,
+    35,
+    35
+   ],
+   "total": 35,
+   "median_seconds": 35.9,
+   "median_output_tokens": 4421
+  },
+  "claude-sonnet-5-6": {
+   "passed": [
+    35,
+    35,
+    35
+   ],
+   "total": 35,
+   "median_seconds": 30.5,
+   "median_output_tokens": 4374
+  },
+  "claude-opus-5-5": {
+   "passed": [
+    35,
+    35,
+    35
+   ],
+   "total": 35,
+   "median_seconds": 67.3,
+   "median_output_tokens": 6295
+  },
+  "claude-sonnet-5-5": {
+   "passed": [
+    35,
+    35,
+    35
+   ],
+   "total": 35,
+   "median_seconds": 28.2,
+   "median_output_tokens": 3706
+  },
+  "gpt-6.3-astra": {
+   "passed": [
+    35,
+    35,
+    35
+   ],
+   "total": 35,
+   "median_seconds": 46.4,
+   "median_output_tokens": 1787
+  }
+ },
+ "runs": [
+  {
+   "model": "claude-opus-5-6",
+   "run": 1,
+   "exit": 0,
+   "seconds": 37.3,
+   "output_tokens": 4484,
+   "input_tokens": 25019,
+   "cached_input_tokens": 15866,
+   "denials": 0,
+   "models_used": [
+    "claude-opus-5-6"
+   ],
+   "passed": 35,
+   "total": 35,
+   "failed": []
+  },
+  {
+   "model": "claude-sonnet-5-6",
+   "run": 1,
+   "exit": 0,
+   "seconds": 30.5,
+   "output_tokens": 4086,
+   "input_tokens": 35704,
+   "cached_input_tokens": 26767,
+   "denials": 0,
+   "models_used": [
+    "claude-sonnet-5-6"
+   ],
+   "passed": 35,
+   "total": 35,
+   "failed": []
+  },
+  {
+   "model": "claude-opus-5-5",
+   "run": 1,
+   "exit": 0,
+   "seconds": 71.1,
+   "output_tokens": 6295,
+   "input_tokens": 57006,
+   "cached_input_tokens": 47035,
+   "denials": 0,
+   "models_used": [
+    "claude-opus-5-5"
+   ],
+   "passed": 35,
+   "total": 35,
+   "failed": []
+  },
+  {
+   "model": "claude-sonnet-5-5",
+   "run": 1,
+   "exit": 0,
+   "seconds": 34.7,
+   "output_tokens": 4375,
+   "input_tokens": 28817,
+   "cached_input_tokens": 17459,
+   "denials": 0,
+   "models_used": [
+    "claude-sonnet-5-5"
+   ],
+   "passed": 35,
+   "total": 35,
+   "failed": []
+  },
+  {
+   "model": "gpt-6.3-astra",
+   "run": 1,
+   "exit": 0,
+   "seconds": 44.8,
+   "output_tokens": 1713,
+   "input_tokens": 66461,
+   "cached_input_tokens": 55294,
+   "passed": 35,
+   "total": 35,
+   "failed": []
+  },
+  {
+   "model": "claude-sonnet-5-6",
+   "run": 2,
+   "exit": 0,
+   "seconds": 30.7,
+   "output_tokens": 4374,
+   "input_tokens": 43736,
+   "cached_input_tokens": 31006,
+   "denials": 0,
+   "models_used": [
+    "claude-sonnet-5-6"
+   ],
+   "passed": 35,
+   "total": 35,
+   "failed": []
+  },
+  {
+   "model": "claude-opus-5-5",
+   "run": 2,
+   "exit": 0,
+   "seconds": 67.3,
+   "output_tokens": 7046,
+   "input_tokens": 58178,
+   "cached_input_tokens": 47814,
+   "denials": 0,
+   "models_used": [
+    "claude-opus-5-5"
+   ],
+   "passed": 35,
+   "total": 35,
+   "failed": []
+  },
+  {
+   "model": "claude-sonnet-5-5",
+   "run": 2,
+   "exit": 0,
+   "seconds": 28.2,
+   "output_tokens": 3706,
+   "input_tokens": 28130,
+   "cached_input_tokens": 17461,
+   "denials": 0,
+   "models_used": [
+    "claude-sonnet-5-5"
+   ],
+   "passed": 35,
+   "total": 35,
+   "failed": []
+  },
+  {
+   "model": "gpt-6.3-astra",
+   "run": 2,
+   "exit": 0,
+   "seconds": 49.5,
+   "output_tokens": 1949,
+   "input_tokens": 71102,
+   "cached_input_tokens": 57477,
+   "passed": 35,
+   "total": 35,
+   "failed": []
+  },
+  {
+   "model": "claude-opus-5-6",
+   "run": 2,
+   "exit": 0,
+   "seconds": 35.9,
+   "output_tokens": 4421,
+   "input_tokens": 29164,
+   "cached_input_tokens": 16558,
+   "denials": 0,
+   "models_used": [
+    "claude-opus-5-6"
+   ],
+   "passed": 35,
+   "total": 35,
+   "failed": []
+  },
+  {
+   "model": "claude-opus-5-5",
+   "run": 3,
+   "exit": 0,
+   "seconds": 48.7,
+   "output_tokens": 5468,
+   "input_tokens": 47480,
+   "cached_input_tokens": 34952,
+   "denials": 0,
+   "models_used": [
+    "claude-opus-5-5"
+   ],
+   "passed": 35,
+   "total": 35,
+   "failed": []
+  },
+  {
+   "model": "claude-sonnet-5-5",
+   "run": 3,
+   "exit": 0,
+   "seconds": 27.5,
+   "output_tokens": 3661,
+   "input_tokens": 23761,
+   "cached_input_tokens": 16764,
+   "denials": 0,
+   "models_used": [
+    "claude-sonnet-5-5"
+   ],
+   "passed": 35,
+   "total": 35,
+   "failed": []
+  },
+  {
+   "model": "gpt-6.3-astra",
+   "run": 3,
+   "exit": 0,
+   "seconds": 46.4,
+   "output_tokens": 1787,
+   "input_tokens": 70698,
+   "cached_input_tokens": 57305,
+   "passed": 35,
+   "total": 35,
+   "failed": []
+  },
+  {
+   "model": "claude-opus-5-6",
+   "run": 3,
+   "exit": 0,
+   "seconds": 35.2,
+   "output_tokens": 4269,
+   "input_tokens": 24932,
+   "cached_input_tokens": 15867,
+   "denials": 0,
+   "models_used": [
+    "claude-opus-5-6"
+   ],
+   "passed": 35,
+   "total": 35,
+   "failed": []
+  },
+  {
+   "model": "claude-sonnet-5-6",
+   "run": 3,
+   "exit": 0,
+   "seconds": 30.2,
+   "output_tokens": 4520,
+   "input_tokens": 36013,
+   "cached_input_tokens": 26773,
+   "denials": 0,
+   "models_used": [
+    "claude-sonnet-5-6"
+   ],
+   "passed": 35,
+   "total": 35,
+   "failed": []
+  }
+ ]
+}

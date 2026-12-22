@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Night Shift · Seat Selector</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--ink:#f5efe3;--mute:#a7a3bd;--gold:#f4c46a;--line:#ffffff1c}
+html{background:#0d0b1a}
+body{min-height:100vh;min-height:100dvh;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);
+  background:radial-gradient(120% 55% at 50% 0%,#2d2554 0%,#151128 55%,#0d0b1a 100%);display:flex;justify-content:center}
+main{width:100%;max-width:480px;padding:18px 16px calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px}
+header{text-align:center}
+h1{font-family:Georgia,"Times New Roman",serif;font-weight:400;font-size:2.1rem;letter-spacing:.16em;text-transform:uppercase;color:var(--gold);text-shadow:0 0 22px #f4c46a66}
+header p{color:var(--mute);font-size:.82rem;margin-top:2px}
+.stage{text-align:center;font-size:.68rem;letter-spacing:.5em;text-indent:.5em;color:var(--gold);padding:14px 0 6px;margin:0 22px;
+  border-top:3px solid var(--gold);border-radius:50%/22px 22px 0 0;background:linear-gradient(#f4c46a22,transparent 80%)}
+.hall{display:flex;flex-direction:column;gap:9px}
+.row{display:grid;grid-template-columns:30px repeat(6,minmax(0,1fr));gap:6px;align-items:center}
+.label{font-size:.66rem;color:var(--mute);text-align:center;line-height:1.3}
+.label b{display:block;font-size:.95rem;color:var(--ink)}
+button,select{font:inherit;color:inherit;touch-action:manipulation}
+button{cursor:pointer}
+button:focus-visible,select:focus-visible{outline:3px solid #8fe3ff;outline-offset:2px}
+.seat{height:48px;min-width:0;border:1px solid #8d83c466;border-radius:13px 13px 7px 7px;background:linear-gradient(#40376b,#2b2550);
+  box-shadow:inset 0 -6px 0 #0003;font-weight:600;font-size:.95rem;transition:transform .12s,background-color .12s}
+.seat:hover:enabled{border-color:var(--gold)}
+.seat:active:enabled{transform:scale(.93)}
+.seat[aria-pressed="true"]{background:linear-gradient(#ffdc95,#eeb24a);border-color:#ffe6b0;color:#24170a;box-shadow:0 0 16px #f4c46a77,inset 0 -6px 0 #0002}
+.seat:disabled{cursor:not-allowed;background:repeating-linear-gradient(45deg,#1b1830 0 5px,#242038 5px 10px);border-color:var(--line);color:#77728f;box-shadow:none;text-decoration:line-through}
+.legend{display:flex;justify-content:center;gap:18px;font-size:.73rem;color:var(--mute)}
+.legend span::before{content:"";display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px;background:#40376b;border:1px solid #8d83c4}
+.legend .sel::before{background:var(--gold);border-color:var(--gold)}
+.legend .sold::before{background:repeating-linear-gradient(45deg,#1b1830 0 2px,#4a4566 2px 4px);border-color:#4a4566}
+.panel{margin-top:auto;background:#ffffff0b;border:1px solid var(--line);border-radius:20px;padding:14px;display:flex;flex-direction:column;gap:11px}
+.finder{display:flex;align-items:center;gap:9px}
+.finder label{font-size:.85rem;color:var(--mute);margin-right:auto}
+select,.btn{height:44px;border-radius:12px;border:1px solid #ffffff2e;background:#221d3d;padding:0 14px}
+.btn{font-weight:600;font-size:.9rem}
+.summary{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;border-top:1px solid var(--line);padding-top:10px}
+#status{font-size:.8rem;color:var(--mute);min-height:2.6em;align-self:center;overflow-wrap:anywhere}
+.sum{text-align:right;font-size:.68rem;letter-spacing:.15em;text-transform:uppercase;color:var(--mute)}
+#total{display:block;font-family:Georgia,serif;font-size:2rem;letter-spacing:0;color:var(--gold);line-height:1.1}
+.actions{display:grid;grid-template-columns:1fr 1fr 1.7fr;gap:8px}
+.actions .btn{padding:0 6px}
+#confirm{background:linear-gradient(#ffd683,#e9a93f);border-color:#ffe2a6;color:#24170a}
+.btn:disabled{opacity:.38;cursor:not-allowed}
+@media (max-width:350px){main{padding-left:8px;padding-right:8px}.row{gap:4px;grid-template-columns:26px repeat(6,minmax(0,1fr))}h1{font-size:1.6rem}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Night Shift</h1>
+    <p>A late performance · pick up to 3 seats</p>
+  </header>
+  <div class="stage" aria-hidden="true">STAGE</div>
+  <div class="hall" id="hall" role="group" aria-label="Seats"></div>
+  <div class="legend" aria-hidden="true"><span>Free</span><span class="sel">Selected</span><span class="sold">Sold</span></div>
+  <section class="panel" aria-label="Booking">
+    <div class="finder">
+      <label for="size">Seats together</label>
+      <select id="size"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option></select>
+      <button type="button" class="btn" id="best">Find best</button>
+    </div>
+    <div class="summary">
+      <p id="status" role="status"></p>
+      <div class="sum">Total <output id="total">£0</output></div>
+    </div>
+    <div class="actions">
+      <button type="button" class="btn" id="clear">Clear</button>
+      <button type="button" class="btn" id="undo">Undo</button>
+      <button type="button" class="btn" id="confirm" disabled>Confirm booking</button>
+    </div>
+  </section>
+</main>
+<script>
+(() => {
+  "use strict";
+  const PRICES = { A: 15, B: 12, C: 10, D: 8 };
+  const ROWS = Object.keys(PRICES);
+  const INITIAL = ["A3", "B2", "B5", "D6"];
+  const MAX = 3;
+  const KEY = "night-shift:bookings";
+  const $ = id => document.getElementById(id);
+  const seats = new Map();
+  const selected = new Set();
+
+  // Confirmed bookings, oldest first: one array of seat ids per confirmation.
+  function load() {
+    try {
+      const data = JSON.parse(localStorage.getItem(KEY));
+      return Array.isArray(data) ? data.filter(Array.isArray) : [];
+    } catch { return []; }
+  }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(history)); return true; }
+    catch { return false; }
+  }
+  let history = load();
+
+  const soldSet = () => new Set([...INITIAL, ...history.flat()]);
+  const price = ids => ids.reduce((sum, id) => sum + PRICES[id[0]], 0);
+  const ordered = () => [...seats.keys()].filter(id => selected.has(id));
+
+  function render(message) {
+    const sold = soldSet();
+    seats.forEach((button, id) => {
+      const isSold = sold.has(id);
+      if (isSold) selected.delete(id);
+      const on = selected.has(id);
+      button.disabled = isSold;
+      button.setAttribute("aria-pressed", String(on));
+      button.setAttribute("aria-label", `Seat ${id}, £${PRICES[id[0]]}, ${isSold ? "sold" : on ? "selected" : "available"}`);
+    });
+    const ids = ordered();
+    $("total").textContent = "£" + price(ids);
+    $("confirm").disabled = ids.length === 0;
+    $("clear").disabled = ids.length === 0;
+    $("undo").disabled = history.length === 0;
+    $("status").textContent = message || (ids.length ? "Selected: " + ids.join(", ") : "Tap a seat or find the best ones.");
+  }
+
+  function toggle(id) {
+    if (selected.has(id)) selected.delete(id);
+    else if (selected.size < MAX) selected.add(id);
+    else return render(`Limit of ${MAX} seats. Deselect one first.`);
+    render();
+  }
+
+  // Closest to the centre (3.5), then front row, then lower seat number.
+  function findBest(size) {
+    const sold = soldSet();
+    let best = null;
+    for (const row of ROWS) {
+      for (let start = 1; start + size - 1 <= 6; start++) {
+        const ids = Array.from({ length: size }, (_, i) => row + (start + i));
+        if (ids.some(id => sold.has(id))) continue;
+        const distance = Math.abs(start + (size - 1) / 2 - 3.5);
+        // Iteration order already encodes the row and number tie-breaks.
+        if (!best || distance < best.distance) best = { ids, distance };
+      }
+    }
+    return best && best.ids;
+  }
+
+  for (const row of ROWS) {
+    const line = document.createElement("div");
+    line.className = "row";
+    line.innerHTML = `<div class="label"><b>${row}</b>£${PRICES[row]}</div>`;
+    for (let n = 1; n <= 6; n++) {
+      const id = row + n;
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "seat";
+      button.dataset.seat = id;
+      button.textContent = n;
+      button.addEventListener("click", () => toggle(id));
+      seats.set(id, button);
+      line.appendChild(button);
+    }
+    $("hall").appendChild(line);
+  }
+
+  $("clear").addEventListener("click", () => { selected.clear(); render(); });
+
+  $("best").addEventListener("click", () => {
+    const size = Number($("size").value);
+    const ids = findBest(size);
+    if (!ids) return render(`No ${size} seats together are free.`);
+    selected.clear();
+    ids.forEach(id => selected.add(id));
+    render();
+  });
+
+  $("confirm").addEventListener("click", () => {
+    const ids = ordered();
+    if (!ids.length) return;
+    history.push(ids);
+    const saved = save();
+    selected.clear();
+    render(`Booked ${ids.join(", ")} for £${price(ids)}.` + (saved ? "" : " Could not save on this device."));
+  });
+
+  $("undo").addEventListener("click", () => {
+    const ids = history.pop();
+    if (!ids) return;
+    const saved = save();
+    selected.clear();
+    render(`Booking undone: ${ids.join(", ")}.` + (saved ? "" : " Could not save on this device."));
+  });
+
+  // Keep other open tabs in step.
+  window.addEventListener("storage", event => {
+    if (event.key === KEY || event.key === null) { history = load(); render(); }
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

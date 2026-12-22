@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Night Shift – Seat Selector</title>
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{max-width:100%;overflow-x:hidden}
+body{min-height:100vh;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#eee8f7;
+ background:radial-gradient(120% 60% at 50% -10%,#3a2a6b 0%,#161230 50%,#0a0818 100%) fixed;padding:20px 14px 28px}
+main{max-width:460px;margin:0 auto}
+h1{font-size:1.7rem;letter-spacing:.14em;text-transform:uppercase;text-align:center;font-weight:800;
+ background:linear-gradient(90deg,#ffd27a,#ff8fb1);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{text-align:center;color:#a9a0c8;font-size:.85rem;margin:4px 0 18px}
+.stage{height:34px;margin:0 8% 22px;border-radius:50% 50% 8px 8px/100% 100% 8px 8px;
+ background:linear-gradient(#ffd27a55,#ffd27a08);border-top:2px solid #ffd27a;display:grid;place-items:center;
+ font-size:.7rem;letter-spacing:.4em;color:#ffd27a;text-transform:uppercase;box-shadow:0 -10px 30px #ffd27a33}
+.hall{background:#ffffff0a;border:1px solid #ffffff18;border-radius:18px;padding:16px 10px}
+.row{display:grid;grid-template-columns:22px repeat(6,minmax(0,1fr)) 54px;gap:6px;align-items:center;margin-bottom:10px}
+.row:last-child{margin-bottom:0}
+.rl{font-weight:700;color:#a9a0c8;text-align:center}
+.pr{font-size:.75rem;color:#a9a0c8;text-align:right}
+.seat{appearance:none;border:1px solid #6d5fb0;background:linear-gradient(#4a3c8c,#2e2562);color:#fff;font:inherit;font-weight:700;
+ height:44px;min-width:0;border-radius:10px 10px 6px 6px;cursor:pointer;transition:transform .12s,background .2s,box-shadow .2s}
+.seat:nth-child(4){margin-right:6px}
+.seat:nth-child(5){margin-left:0}
+.seat:active:not(:disabled){transform:scale(.93)}
+.seat[aria-pressed="true"]{background:linear-gradient(#ffd27a,#ff9a5a);color:#2a1500;border-color:#ffe3a8;box-shadow:0 0 14px #ffb85fb0}
+.seat:disabled{background:#1b1830;border-color:#2a2742;color:#4d4870;cursor:not-allowed;text-decoration:line-through}
+button:focus-visible,select:focus-visible{outline:3px solid #8fd3ff;outline-offset:2px}
+.legend{display:flex;justify-content:center;gap:14px;font-size:.75rem;color:#a9a0c8;margin:14px 0;flex-wrap:wrap}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.summary{display:flex;justify-content:space-between;align-items:baseline;background:#ffffff0f;border-radius:14px;padding:12px 16px;margin-bottom:12px}
+.summary small{display:block;color:#a9a0c8;font-size:.75rem}
+#total{font-size:1.9rem;font-weight:800;color:#ffd27a}
+#chosen{font-size:.9rem;text-align:right;min-height:1.2em}
+.best{display:flex;gap:8px;align-items:center;margin-bottom:12px}
+.best label{color:#a9a0c8;font-size:.85rem}
+select{font:inherit;color:#fff;background:#2b2457;border:1px solid #6d5fb0;border-radius:10px;padding:10px;min-height:44px}
+.btn{font:inherit;font-weight:700;color:#fff;background:#2b2457;border:1px solid #6d5fb0;border-radius:12px;padding:10px 14px;min-height:44px;cursor:pointer}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.best .btn{flex:1}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#confirm{grid-column:1/-1;background:linear-gradient(#ffd27a,#ff9a5a);color:#2a1500;border:0;font-size:1.05rem}
+#status{min-height:1.3em;text-align:center;font-size:.8rem;color:#a9a0c8;margin-top:10px}
+</style>
+</head>
+<body>
+<main>
+ <h1>Night Shift</h1>
+ <p class="sub">Late show · pick up to 3 seats</p>
+ <div class="stage" aria-hidden="true">Stage</div>
+ <section class="hall" id="hall" aria-label="Seats"></section>
+ <div class="legend" aria-hidden="true">
+  <span><i style="background:#4a3c8c"></i>Free</span>
+  <span><i style="background:#ffb85f"></i>Selected</span>
+  <span><i style="background:#1b1830;border:1px solid #2a2742"></i>Sold</span>
+ </div>
+ <div class="summary">
+  <div><small>Total</small><span id="total">£0</span></div>
+  <div id="chosen"></div>
+ </div>
+ <div class="best">
+  <label for="size">Group</label>
+  <select id="size"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option></select>
+  <button class="btn" id="best" type="button">Best seats</button>
+ </div>
+ <div class="actions">
+  <button class="btn" id="clear" type="button">Clear</button>
+  <button class="btn" id="undo" type="button">Undo</button>
+  <button class="btn" id="confirm" type="button" disabled>Confirm booking</button>
+ </div>
+ <p id="status" role="status" aria-live="polite"></p>
+</main>
+<script>
+(function(){
+ var ROWS=['A','B','C','D'],PRICE={A:15,B:12,C:10,D:8},COLS=6,MAX=3,KEY='nightshift.confirmed.v1';
+ var INITIAL=['A3','B2','B5','D6'];
+ var hall=document.getElementById('hall'),seats={};
+ var history=[],selected=[];
+ try{
+  var raw=JSON.parse(localStorage.getItem(KEY)||'[]'),seen={};
+  INITIAL.forEach(function(s){seen[s]=1});
+  if(Array.isArray(raw))raw.forEach(function(g){
+   if(!Array.isArray(g))return;
+   var ok=g.filter(function(s){return typeof s==='string'&&/^[A-D][1-6]$/.test(s)&&!seen[s]});
+   ok.forEach(function(s){seen[s]=1});
+   if(ok.length)history.push(ok);
+  });
+ }catch(e){history=[]}
+ function save(){try{localStorage.setItem(KEY,JSON.stringify(history))}catch(e){}}
+ function soldSet(){var o={};INITIAL.forEach(function(s){o[s]=1});history.forEach(function(g){g.forEach(function(s){o[s]=1})});return o}
+ function say(m){document.getElementById('status').textContent=m||''}
+
+ ROWS.forEach(function(r){
+  var row=document.createElement('div');row.className='row';
+  var l=document.createElement('span');l.className='rl';l.textContent=r;l.setAttribute('aria-hidden','true');row.appendChild(l);
+  for(var c=1;c<=COLS;c++){
+   var b=document.createElement('button');b.type='button';b.className='seat';
+   var id=r+c;b.dataset.seat=id;b.textContent=c;
+   b.setAttribute('aria-label','Seat '+id+', £'+PRICE[r]);
+   b.setAttribute('aria-pressed','false');
+   b.addEventListener('click',function(e){toggle(e.currentTarget.dataset.seat)});
+   seats[id]=b;row.appendChild(b);
+  }
+  var p=document.createElement('span');p.className='pr';p.textContent='£'+PRICE[r];p.setAttribute('aria-hidden','true');row.appendChild(p);
+  hall.appendChild(row);
+ });
+
+ function toggle(id){
+  var sold=soldSet();if(sold[id])return;
+  var i=selected.indexOf(id);
+  if(i>=0){selected.splice(i,1);say('')}
+  else if(selected.length>=MAX){say('Maximum of '+MAX+' seats.');return}
+  else{selected.push(id);say('')}
+  render();
+ }
+ function render(){
+  var sold=soldSet(),total=0;
+  Object.keys(seats).forEach(function(id){
+   var b=seats[id],isSel=selected.indexOf(id)>=0;
+   b.disabled=!!sold[id];
+   b.setAttribute('aria-pressed',isSel&&!sold[id]?'true':'false');
+  });
+  selected.forEach(function(id){total+=PRICE[id[0]]});
+  document.getElementById('total').textContent='£'+total;
+  document.getElementById('chosen').textContent=selected.slice().sort().join(', ');
+  document.getElementById('confirm').disabled=selected.length===0;
+  document.getElementById('undo').disabled=history.length===0;
+ }
+ document.getElementById('clear').addEventListener('click',function(){selected=[];say('');render()});
+ document.getElementById('confirm').addEventListener('click',function(){
+  if(!selected.length)return;
+  history.push(selected.slice());save();
+  say(selected.length+' seat(s) booked.');selected=[];render();
+ });
+ document.getElementById('undo').addEventListener('click',function(){
+  if(!history.length)return;
+  history.pop();save();selected=[];say('Last booking undone.');render();
+ });
+ document.getElementById('best').addEventListener('click',function(){
+  var n=parseInt(document.getElementById('size').value,10)||1,sold=soldSet(),best=null;
+  ROWS.forEach(function(r,ri){
+   for(var s=1;s+n-1<=COLS;s++){
+    var ok=true;
+    for(var k=0;k<n;k++)if(sold[r+(s+k)]){ok=false;break}
+    if(!ok)continue;
+    var d=Math.abs(s+(n-1)/2-3.5);
+    if(!best||d<best.d-1e-9||(Math.abs(d-best.d)<1e-9&&(ri<best.ri||(ri===best.ri&&s<best.s))))best={d:d,ri:ri,s:s,r:r};
+   }
+  });
+  if(!best){say('No group of '+n+' available.');return}
+  selected=[];for(var k=0;k<n;k++)selected.push(best.r+(best.s+k));
+  say('');render();
+ });
+ render();
+})();
+</script>
+</body>
+</html>

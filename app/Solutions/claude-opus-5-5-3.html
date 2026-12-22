@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Night Shift — Seat Selector</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  :root {
+    --bg1: #0b0820; --bg2: #1a1038; --card: rgba(255,255,255,0.06);
+    --line: rgba(255,255,255,0.12); --text: #f3eefe; --muted: #a99fc9;
+    --accent: #ffb547; --accent2: #ff5f8f; --free: #2c2452; --sold: #3a3448;
+  }
+  html, body { margin: 0; padding: 0; overflow-x: hidden; }
+  body {
+    min-height: 100vh; color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: radial-gradient(120% 60% at 50% 0%, #3b1f6e 0%, transparent 60%),
+                linear-gradient(180deg, var(--bg2), var(--bg1));
+    display: flex; justify-content: center;
+  }
+  .app { width: 100%; max-width: 480px; padding: 20px 16px 28px; display: flex; flex-direction: column; gap: 16px; }
+  header { text-align: center; }
+  h1 {
+    margin: 0; font-size: 30px; letter-spacing: 0.04em; font-weight: 800;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .sub { margin: 4px 0 0; color: var(--muted); font-size: 13px; letter-spacing: 0.12em; text-transform: uppercase; }
+  .stage-wrap { perspective: 400px; }
+  .stage {
+    height: 30px; margin: 6px 8% 0; border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+    background: linear-gradient(180deg, rgba(255,181,71,0.9), rgba(255,95,143,0.25));
+    box-shadow: 0 10px 40px rgba(255,150,90,0.45);
+    display: grid; place-items: center; font-size: 11px; font-weight: 700; letter-spacing: 0.4em;
+    color: #2a1236; transform: rotateX(-18deg);
+  }
+  .hall { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 16px 10px; }
+  .row { display: grid; grid-template-columns: 22px 1fr 1fr 1fr 10px 1fr 1fr 1fr 22px; gap: 6px; align-items: center; margin-bottom: 8px; }
+  .row:last-child { margin-bottom: 0; }
+  .rl { text-align: center; color: var(--muted); font-weight: 700; font-size: 13px; }
+  .price { grid-column: 9; font-size: 10px; color: var(--muted); text-align: center; }
+  .seat {
+    appearance: none; border: 1px solid rgba(255,255,255,0.14); width: 100%; min-width: 0; aspect-ratio: 1 / 1;
+    max-height: 52px; border-radius: 10px 10px 6px 6px; background: var(--free); color: var(--text);
+    font-family: inherit; font-weight: 600; font-size: 13px; line-height: 1; padding: 0; cursor: pointer; transition: transform .12s, background .15s, box-shadow .15s;
+  }
+  .seat:hover:not(:disabled) { background: #3b3170; }
+  .seat:active:not(:disabled) { transform: scale(0.93); }
+  .seat:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .seat[aria-pressed="true"] {
+    background: linear-gradient(160deg, var(--accent), var(--accent2)); color: #24102e; border-color: transparent;
+    box-shadow: 0 4px 16px rgba(255,120,110,0.5);
+  }
+  .seat:disabled { background: var(--sold); color: rgba(255,255,255,0.25); cursor: not-allowed;
+    background-image: repeating-linear-gradient(45deg, transparent 0 5px, rgba(255,255,255,0.05) 5px 10px); }
+  .legend { display: flex; justify-content: center; gap: 16px; font-size: 12px; color: var(--muted); flex-wrap: wrap; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .sw { width: 14px; height: 14px; border-radius: 4px; display: inline-block; }
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+  .best { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .best label { font-size: 13px; color: var(--muted); }
+  select, .btn {
+    font-family: inherit; font-size: 14px; border-radius: 12px; border: 1px solid var(--line);
+    background: rgba(255,255,255,0.08); color: var(--text); padding: 10px 12px; min-height: 42px;
+  }
+  select option { color: #111; }
+  .btn { cursor: pointer; font-weight: 600; transition: background .15s, opacity .15s; }
+  .btn:hover:not(:disabled) { background: rgba(255,255,255,0.16); }
+  .btn:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn.dim { opacity: 0.55; }
+  #best { flex: 1; }
+  .summary { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .chosen { font-size: 13px; color: var(--muted); min-width: 0; overflow-wrap: anywhere; }
+  #total { font-size: 28px; font-weight: 800; }
+  .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  #confirm { grid-column: 1 / -1; border: none; color: #24102e; background: linear-gradient(90deg, var(--accent), var(--accent2)); font-size: 16px; font-weight: 800; min-height: 48px; }
+  #confirm:hover:not(:disabled) { filter: brightness(1.08); background: linear-gradient(90deg, var(--accent), var(--accent2)); }
+  .status { min-height: 18px; text-align: center; font-size: 12px; color: var(--muted); margin: 0; }
+</style>
+</head>
+<body>
+<main class="app">
+  <header>
+    <h1>Night Shift</h1>
+    <p class="sub">Late show · Choose up to 3 seats</p>
+  </header>
+
+  <div class="stage-wrap"><div class="stage">STAGE</div></div>
+
+  <section class="hall" id="hall" aria-label="Seating plan"></section>
+
+  <div class="legend" aria-hidden="true">
+    <span><i class="sw" style="background:var(--free);border:1px solid rgba(255,255,255,.2)"></i>Free</span>
+    <span><i class="sw" style="background:linear-gradient(160deg,var(--accent),var(--accent2))"></i>Selected</span>
+    <span><i class="sw" style="background:var(--sold)"></i>Sold</span>
+  </div>
+
+  <section class="panel">
+    <div class="best">
+      <label for="size">Party size</label>
+      <select id="size">
+        <option value="1">1</option>
+        <option value="2" selected>2</option>
+        <option value="3">3</option>
+      </select>
+      <button type="button" class="btn" id="best">Best seats</button>
+    </div>
+    <div class="summary">
+      <div class="chosen" id="chosen">No seats selected</div>
+      <div id="total" aria-live="polite">£0</div>
+    </div>
+    <div class="actions">
+      <button type="button" class="btn" id="clear">Clear</button>
+      <button type="button" class="btn" id="undo">Undo</button>
+      <button type="button" class="btn" id="confirm" disabled>Confirm booking</button>
+    </div>
+    <p class="status" id="status" aria-live="polite"></p>
+  </section>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  var ROWS = ["A", "B", "C", "D"];
+  var COLS = 6;
+  var PRICES = { A: 15, B: 12, C: 10, D: 8 };
+  var INITIAL_SOLD = ["A3", "B2", "B5", "D6"];
+  var MAX = 3;
+  var KEY = "nightshift-bookings-v1";
+
+  var VALID = {};
+  ROWS.forEach(function (r) { for (var c = 1; c <= COLS; c++) VALID[r + c] = true; });
+
+  var history = loadHistory(); // array of arrays of seat ids
+  var selection = [];
+  var buttons = {};
+
+  function isInitial(id) { return INITIAL_SOLD.indexOf(id) !== -1; }
+
+  function loadHistory() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (!raw) return [];
+      var data = JSON.parse(raw);
+      if (!Array.isArray(data)) return [];
+      var seen = {};
+      var out = [];
+      data.forEach(function (batch) {
+        if (!Array.isArray(batch)) return;
+        var clean = batch.filter(function (id) {
+          if (typeof id !== "string" || !VALID[id] || isInitial(id) || seen[id]) return false;
+          seen[id] = true; return true;
+        });
+        if (clean.length) out.push(clean);
+      });
+      return out;
+    } catch (e) { return []; }
+  }
+
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(history)); } catch (e) {}
+  }
+
+  function soldSet() {
+    var s = {};
+    INITIAL_SOLD.forEach(function (id) { s[id] = true; });
+    history.forEach(function (b) { b.forEach(function (id) { s[id] = true; }); });
+    return s;
+  }
+
+  function seatOrder(a, b) {
+    var ra = ROWS.indexOf(a[0]), rb = ROWS.indexOf(b[0]);
+    if (ra !== rb) return ra - rb;
+    return parseInt(a.slice(1), 10) - parseInt(b.slice(1), 10);
+  }
+
+  function build() {
+    var hall = document.getElementById("hall");
+    ROWS.forEach(function (r) {
+      var row = document.createElement("div");
+      row.className = "row";
+      var lab = document.createElement("div");
+      lab.className = "rl"; lab.textContent = r; lab.setAttribute("aria-hidden", "true");
+      row.appendChild(lab);
+      for (var c = 1; c <= COLS; c++) {
+        if (c === 4) { var gap = document.createElement("div"); gap.setAttribute("aria-hidden", "true"); row.appendChild(gap); }
+        var id = r + c;
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "seat";
+        b.textContent = c;
+        b.setAttribute("data-seat", id);
+        b.setAttribute("aria-pressed", "false");
+        b.addEventListener("click", onSeat);
+        buttons[id] = b;
+        row.appendChild(b);
+      }
+      var p = document.createElement("div");
+      p.className = "price"; p.textContent = "£" + PRICES[r];
+      row.appendChild(p);
+      hall.appendChild(row);
+    });
+  }
+
+  function onSeat(e) {
+    var id = e.currentTarget.getAttribute("data-seat");
+    if (soldSet()[id]) return;
+    var i = selection.indexOf(id);
+    if (i !== -1) {
+      selection.splice(i, 1);
+      setStatus("");
+    } else if (selection.length < MAX) {
+      selection.push(id);
+      setStatus("");
+    } else {
+      setStatus("You can select up to " + MAX + " seats.");
+    }
+    render();
+  }
+
+  function setStatus(msg) { document.getElementById("status").textContent = msg; }
+
+  function render() {
+    var sold = soldSet();
+    selection = selection.filter(function (id) { return !sold[id]; });
+    Object.keys(buttons).forEach(function (id) {
+      var b = buttons[id];
+      var isSold = !!sold[id];
+      var sel = !isSold && selection.indexOf(id) !== -1;
+      b.disabled = isSold;
+      b.setAttribute("aria-pressed", sel ? "true" : "false");
+      var price = PRICES[id[0]];
+      b.setAttribute("aria-label", "Row " + id[0] + " seat " + id.slice(1) + ", £" + price + (isSold ? ", sold" : sel ? ", selected" : ", available"));
+    });
+    var total = selection.reduce(function (s, id) { return s + PRICES[id[0]]; }, 0);
+    document.getElementById("total").textContent = "£" + total;
+    var sorted = selection.slice().sort(seatOrder);
+    document.getElementById("chosen").textContent = sorted.length ? "Seats: " + sorted.join(", ") : "No seats selected";
+    document.getElementById("confirm").disabled = selection.length === 0;
+    document.getElementById("undo").classList.toggle("dim", history.length === 0);
+  }
+
+  function clearSel() { selection = []; }
+
+  document.getElementById("clear").addEventListener("click", function () {
+    clearSel(); setStatus(""); render();
+  });
+
+  document.getElementById("confirm").addEventListener("click", function () {
+    var sold = soldSet();
+    var batch = selection.filter(function (id) { return !sold[id]; }).sort(seatOrder);
+    if (!batch.length) return;
+    history.push(batch);
+    save();
+    clearSel();
+    setStatus("Booked " + batch.join(", ") + ". Enjoy the show!");
+    render();
+  });
+
+  document.getElementById("undo").addEventListener("click", function () {
+    clearSel();
+    if (history.length) {
+      var b = history.pop();
+      save();
+      setStatus("Released " + b.join(", ") + ".");
+    } else {
+      setStatus("Nothing to undo.");
+    }
+    render();
+  });
+
+  document.getElementById("best").addEventListener("click", function () {
+    var size = parseInt(document.getElementById("size").value, 10);
+    if (!(size >= 1 && size <= MAX)) return;
+    var sold = soldSet(); // current selection is treated as free
+    var best = null;
+    ROWS.forEach(function (r, ri) {
+      for (var s = 1; s + size - 1 <= COLS; s++) {
+        var ok = true;
+        for (var k = 0; k < size; k++) if (sold[r + (s + k)]) { ok = false; break; }
+        if (!ok) continue;
+        var dist = Math.abs(s + (size - 1) / 2 - 3.5);
+        var cand = { dist: dist, ri: ri, s: s, r: r };
+        if (!best || cand.dist < best.dist ||
+            (cand.dist === best.dist && (cand.ri < best.ri || (cand.ri === best.ri && cand.s < best.s)))) {
+          best = cand;
+        }
+      }
+    });
+    if (!best) { setStatus("No " + size + " adjacent seats available."); return; }
+    selection = [];
+    for (var k = 0; k < size; k++) selection.push(best.r + (best.s + k));
+    setStatus("");
+    render();
+  });
+
+  build();
+  render();
+})();
+</script>
+</body>
+</html>
