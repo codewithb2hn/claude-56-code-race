@@ -1,5 +1,7 @@
 # Claude 5.6 Code Race
 
+[Watch the YouTube Short](https://youtube.com/shorts/E1lqY7f7Qnk) · [Replay a solution](#replay-a-solution)
+
 Five models, three tasks, three attempts apiece at medium effort. The first task uses the 15 valid solutions already recorded for episode 06, retested against its frozen suite. The other 30 solutions were generated for this episode. See rules.md for scoring. Equal weight for the three pass fractions gives a five-way tie.
 
 | Model | Calendar /105 | Repair /75 | App /60 | Calendar median | Repair median | App median |
